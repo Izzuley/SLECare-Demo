@@ -1,0 +1,126 @@
+{
+  "dataSource": "synthetic_demo",
+  "seed": 1729,
+  "episodes": 1000,
+  "patients": 900,
+  "trainPatients": 720,
+  "holdoutPatients": 180,
+  "splitStrategy": "fixed patient-grouped 80/20 holdout",
+  "models": [
+    {
+      "key": "ckd",
+      "outcome": "CKD at 24 months",
+      "features": [
+        "RACE",
+        "CREAT BASELINE",
+        "C4 PRETX",
+        "LA",
+        "GLOBAL SCLEROSIS",
+        "AC KIDNEY INJURY INITIAL (AKI)"
+      ],
+      "categoricalFeatures": [
+        "RACE",
+        "LA",
+        "AC KIDNEY INJURY INITIAL (AKI)"
+      ],
+      "parameters": {
+        "iterations": 300,
+        "depth": 3,
+        "learning_rate": 0.01,
+        "l2_leaf_reg": 3,
+        "class_weights": [
+          1,
+          3
+        ]
+      },
+      "decisionThreshold": 0.5,
+      "trainRows": 741,
+      "trainPositives": 190,
+      "trainMedians": {
+        "CREAT BASELINE": 88.977,
+        "C4 PRETX": 0.1795,
+        "GLOBAL SCLEROSIS": 15.1345
+      },
+      "topShapFeatures": [
+        "CREAT BASELINE",
+        "GLOBAL SCLEROSIS",
+        "AC KIDNEY INJURY INITIAL (AKI)",
+        "LA",
+        "C4 PRETX",
+        "RACE"
+      ],
+      "testRows": 179,
+      "testPositives": 33,
+      "rocAuc": 0.8300124533001245,
+      "averagePrecision": 0.5931357115235237,
+      "accuracy": 0.6983240223463687,
+      "precision": 0.3561643835616438,
+      "recall": 0.7878787878787878,
+      "specificity": 0.678082191780822,
+      "f1": 0.49056603773584906,
+      "brierScore": 0.1830756745244711,
+      "confusionMatrix": {
+        "tn": 99,
+        "fp": 47,
+        "fn": 7,
+        "tp": 26
+      }
+    },
+    {
+      "key": "remission",
+      "outcome": "Delayed remission at 12 months",
+      "features": [
+        "RACE",
+        "LA",
+        "GLOBAL SCLEROSIS",
+        "MONTH INTERVAL TO INDUCTION TX",
+        "CKD"
+      ],
+      "categoricalFeatures": [
+        "RACE",
+        "LA",
+        "CKD"
+      ],
+      "parameters": {
+        "iterations": 500,
+        "depth": 3,
+        "learning_rate": 0.0025,
+        "l2_leaf_reg": 1,
+        "class_weights": [
+          1,
+          1.1
+        ]
+      },
+      "decisionThreshold": 0.5,
+      "trainRows": 725,
+      "trainPositives": 363,
+      "trainMedians": {
+        "GLOBAL SCLEROSIS": 15.1345,
+        "MONTH INTERVAL TO INDUCTION TX": 1.602
+      },
+      "topShapFeatures": [
+        "GLOBAL SCLEROSIS",
+        "CKD",
+        "MONTH INTERVAL TO INDUCTION TX",
+        "LA",
+        "RACE"
+      ],
+      "testRows": 175,
+      "testPositives": 91,
+      "rocAuc": 0.7474489795918369,
+      "averagePrecision": 0.7303192458879381,
+      "accuracy": 0.7028571428571428,
+      "precision": 0.7052631578947368,
+      "recall": 0.7362637362637363,
+      "specificity": 0.6666666666666666,
+      "f1": 0.7204301075268817,
+      "brierScore": 0.21580061494593497,
+      "confusionMatrix": {
+        "tn": 56,
+        "fp": 28,
+        "fn": 24,
+        "tp": 67
+      }
+    }
+  ]
+}
