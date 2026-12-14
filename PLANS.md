@@ -1,6 +1,6 @@
 # SLECare Demo optimization implementation plan
 
-- **Status** · Proposal approved. Phase 1 implemented and awaiting review, 2026-12-14.
+- **Status** · Phase 1 merged. Phase 2 portfolio draft is ready for review. Approval of this draft gates Phase 3.
 - **Goal** · Make the synthetic dashboard reproducible and present it as a credible freelance and research case study.
 - **Architecture** · Keep React and Flask connected through same-origin `/api/*` routes. Use the shipped CatBoost, cohort, and SHAP artifacts for runtime verification.
 - **Spec and constraints** · [SPEC.md](SPEC.md) and [AGENTS.md](AGENTS.md) apply to every task. Use the existing Python and Node test runners.
@@ -60,17 +60,39 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 
 ### Phase 2 · Portfolio optimization
 
-**4. Build the README case study and capture evidence.** Touch `README.md` and add a small set of assets under `docs/media/`.
+**4. Build the case study on a new branch from `main`.**
 
-- [ ] Open with the domain problem and the workflow delivered. Feature an actual synthetic dashboard screenshot. Support the story with an assessment/local SHAP view and a Twins view, and reuse the two committed global SHAP bar plots. Provide alt text and meaningful captions. Ensure images remain legible at GitHub widths and hide personal browser/profile details.
-- [ ] Diagram React → Flask → registry and models → SHAP, Twins, and export. Identify the offline generator and process-local state. Document quickstart, test/build commands independent of regeneration, and optional artifact rebuilding in a disposable checkout. Verify commands on the documented runtimes.
-- [ ] Preserve the patient-disjoint synthetic holdout and CKD tradeoff, including 26 of 33 simulated positives captured with 47 false positives at the 0.50 evaluation cutoff. Explain that the results describe the simulator and that the public artifacts cannot establish clinical utility, calibration, or fairness. Add a verified collaboration/contact path using details approved by the owner.
+- [x] Follow the approved order in [SPEC.md](SPEC.md#portfolio-requirements). Use the Cohort Overview hero, assessment and Twins screenshots, and existing CKD and delayed-remission SHAP summaries. Document all seven modules and provide image alt text and captions.
+- [x] Diagram the relative API, runtime services, process-local state, shipped assets, and offline generator. Preserve Python and Node setup, tests, production build, and optional disposable-checkout rebuild instructions.
+- [x] Cover the patient-disjoint holdout, training-only imputation, class-weighted CatBoost, native SHAP, and episode-level similarity. Keep all numerical predictive performance in the existing [evaluation report](model/synthetic_evaluation.json). Preserve the distinction between the synthetic demo and original research, and use the public GitHub profile as the collaboration route.
 
-**5. Choose a public demonstration and prepare repository metadata.**
+**5. Package the demonstrations and metadata for review.**
 
-- [ ] Recommend a captioned recording of about two to three minutes as the first asset. Start with the cohort, then follow a fictional episode through both scores and native SHAP, Twins, and Research Export. Use the production build connected to Flask. Review the video and linked preview before publishing.
-- [ ] Compare with a single Python-capable service serving the built frontend and Flask API behind one origin. Test cold-start and steady-state latency, peak memory while warming/scoring and running PCA, all API routes, and repeatability after restart if hosting is approved. Shared mutable intake, notification state, and simulated email addresses need an isolation decision before public access. GitHub Pages can host static supporting material. The full app requires a Python-capable host. [Render Flask deploy guide](https://render.com/docs/deploy-flask) · [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
-- [ ] Propose an About description such as “Synthetic lupus nephritis dashboard demonstrating CatBoost scoring, SHAP explanations, and episode-level similarity.” Candidate topics are `healthcare-analytics`, `machine-learning`, `explainable-ai`, `catboost`, `shap`, `synthetic-data`, `react`, and `flask`. Use a verified recording, case study, or hosted demo URL as the website. Confirm licensing and attribution with the owner. Review the public metadata after approved publication.
+- [x] Place a clickable thumbnail for the supplied [demonstration](https://youtu.be/We_uLLUEoo8) near the top and the supplied [competition presentation](https://youtu.be/dYSw3I_vAtc) in Research & Recognition. Label both as original research footage pending public-disclosure confirmation. Include the three competition entries as reported recognition pending wording and attribution verification.
+- [x] Use standalone thumbnail graphics and local captures of the public synthetic application. Phase 2 uses the existing videos and local execution.
+- [x] Package the rendered README and the proposed About fields below for draft review. Repository settings changes remain a separate owner decision.
+
+#### Phase 2 acceptance evidence
+
+| Requirement | Evidence |
+| --- | --- |
+| Branch and scope | Branched from `main` at `0b6fcb8`, which includes Phase 1. The change is limited to the README, SDD documents, and six assets in `docs/media/`. |
+| Authentic captures | Three browser images from the local production frontend and Flask at 1280 × 1000 px. Cohort Overview shows outcome denominators and charts, Patient Risk Assessment shows generated signed SHAP, and Patient Twins shows the constellation and fictional matches. |
+| Documentation | The case study retains the runtime commands, verification commands, optional rebuild, and legacy field explanations. Outcomes and methods link to the unmodified evaluation artifact. All seven modules are documented. |
+| Videos and recognition | YouTube returned public metadata for both video IDs. The repository contains standalone link cards with no video frames. Owner disclosure approval and award verification remain open. The original study background links to its public publication. |
+| Verification | Repository-relative links and all six new media files checked. `pip check`, all 70 Python tests, seven Node tests, and the production build passed with Python 3.11.9 and Node 26.15.0. Application files, evaluation, models, data, and SHAP artifacts match `main`. [Rendered README preview](https://github.com/Izzuley/SLECare-Demo/blob/phase-2-portfolio-optimization/README.md) |
+
+#### Proposed GitHub About metadata
+
+- **Description** · End-to-end explainable healthcare ML application integrating CatBoost, SHAP, clinical cohort analytics and episode-level similarity using synthetic data.
+- **Topics** · `machine-learning`, `explainable-ai`, `healthcare-ai`, `healthcare-analytics`, `clinical-data-science`, `predictive-modeling`, `catboost`, `shap`, `python`, `react`, `typescript`, `flask`, `synthetic-data`, `lupus-nephritis`.
+- **Website** · [Primary demonstration video](https://youtu.be/We_uLLUEoo8), pending owner clearance.
+
+#### Outstanding owner decisions
+
+- Confirm that both original-prototype videos are suitable for public disclosure and that the primary video can serve as the repository website.
+- Verify the award wording, competition names, and attribution to the original research team. Confirm any preferred collaboration contact and licensing or reuse terms.
+- Approve the proposed About fields and the Phase 2 draft before Phase 3.
 
 ### Phase 3 · Final verification
 

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-labelledby="title">
+  <title id="title">Play the SLECare original research prototype demonstration</title>
+  <rect width="560" height="220" rx="16" fill="#0f2133"/>
+  <rect x="1" y="1" width="558" height="218" rx="15" fill="none" stroke="#29475a"/>
+  <path d="M415 35v150m30-150v150m30-150v150m30-150v150m30-150v150M394 60h142m-142 30h142m-142 30h142m-142 30h142m-142 30h142" fill="none" stroke="#234257"/>
+  <path d="m395 151 31-12 23 14 24-90 24 52 39-19" fill="none" stroke="#2dd4bf" stroke-opacity=".55" stroke-width="2"/>
+  <text x="30" y="45" fill="#76dfd0" font-family="system-ui, sans-serif" font-size="15" font-weight="700">SLECare</text>
+  <text x="30" y="99" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="34" font-weight="700">Dashboard demo</text>
+  <text x="30" y="130" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="17">Original research prototype</text>
+  <text x="30" y="184" fill="#99f6e4" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Watch on YouTube</text>
+  <circle cx="463" cy="109" r="29" fill="#99f6e4"/>
+  <path d="M457 97v24l17-12z" fill="#103447"/>
+</svg>

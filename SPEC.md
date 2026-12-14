@@ -1,6 +1,6 @@
 # SLECare Demo optimization specification
 
-- **Status** · Proposal approved. Phase 1 implemented and awaiting review, 2026-12-14.
+- **Status** · Phase 1 merged. Phase 2 portfolio changes are in draft review. Phase 3 requires approval.
 - **Implementation plan** · [PLANS.md](PLANS.md)
 - **Baseline and provenance** · [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 
@@ -18,6 +18,12 @@ Make the public synthetic dashboard easy to run, inspect, and share with prospec
 
 ## Portfolio requirements
 
-6. The README states the problem, implemented workflow, and reusable engineering capabilities, with a concise start path and owner-approved contact or collaboration route. It includes an authentic dashboard preview, useful screenshots, both outcome SHAP summaries, a diagram of the actual system, reproducibility commands, and an honest reading of the synthetic holdout metrics and limitations. Display synthetic provenance near evidence and screenshots. Show client work or research claims only with evidence and authorization to disclose.
-7. Record the hosting tradeoffs and recommend a recorded walkthrough as the first public demo asset. Provide a captioned walkthrough or verified owner-approved link before advertising it. Evaluate a hosted demo with a production WSGI server and same-origin API routing, including startup and memory, demo-state isolation, and repeatability. An interactive public release requires owner approval and a verified anonymous workflow. Prepare GitHub description, topics, and a website link which resolves to a verified public artifact.
-8. Record automated checks and a browser walkthrough for all seven modules using the production frontend bundle and live Flask API. Review downloadable files, SHAP image loading, local session and simulated notifications, README rendering, image provenance, and public metadata. Record remaining limitations and owner decisions at verification.
+6. Start the README with the approved title, a concise professional introduction and badges, the synthetic Cohort Overview hero, and the demonstration video. Follow with Project Overview, Research & Recognition, Application Showcase, System Architecture, Machine Learning Methodology, Local and Global Explainability, Technology Stack, Quickstart, Testing and Reproducibility, Limitations and Data Provenance, and Author and Collaboration.
+7. Capture Cohort Overview, Patient Risk Assessment with signed local SHAP, and Patient Twins from the current local production build and its fictional records. Save the three captures at matching dimensions under `docs/media/`. Include an architecture diagram grounded in the implementation and reuse both committed global SHAP bar plots.
+8. Document the patient-grouped split, training-only imputation, class-weighted CatBoost, native SHAP, and episode similarity. Preserve setup, test, build, and optional rebuild instructions. Keep numerical predictive performance metrics in the existing evaluation artifacts and link to the full report from the README. Describe clinical limitations and the synthetic provenance of the public demo.
+9. Link the two supplied videos via thumbnails, with the demo near the top and the competition presentation in Research & Recognition. Label footage as the original prototype and record pending public-disclosure approval. Attribute the supplied competition recognition to the original project and mark wording and attribution as pending owner verification. Use only synthetic application captures and standalone thumbnail graphics in the repository.
+10. Propose the approved About description, fourteen topics, and primary video URL in the Phase 2 draft PR. Keep GitHub settings for a separate owner decision. The review package includes the rendered README, assets, and outstanding approvals. Hosting and video production are outside Phase 2.
+
+## Final verification
+
+11. After Phase 2 approval, record automated checks and a browser walkthrough for all seven modules using the production frontend bundle and live Flask API. Review downloadable files, SHAP image loading, local session and simulated notifications, README rendering, image provenance, and public metadata. Record remaining limitations and owner decisions at verification.

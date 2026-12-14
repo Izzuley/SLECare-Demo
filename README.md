@@ -1,55 +1,127 @@
-# SLECare Demo
+# SLECare — Explainable Machine Learning for Lupus Nephritis
 
-SLECare is an explainable machine learning dashboard prototype for reviewing fictional lupus nephritis episodes. It demonstrates cohort reporting, two CatBoost assessments, patient-level SHAP explanations, and research exports in one workspace.
+SLECare brings cohort analytics, explainable CatBoost scoring, and episode comparison into one research dashboard. This public case study shows how a data and ML workflow can become a usable, reproducible application. It runs on fully synthetic records.
 
-**Use fictional records only.** The data, model scores, and explanations demonstrate the workflow. Clinical use would require independent validation.
+[![CI](https://github.com/Izzuley/SLECare-Demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Izzuley/SLECare-Demo/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)
+![React and TypeScript](https://img.shields.io/badge/React-TypeScript-3178C6)
 
-## Run locally
+![SLECare Cohort Overview with synthetic episode counts, recorded outcome summaries, and a proteinuria trend](docs/media/cohort-overview.jpg)
 
-Use Python 3.11 and Node.js 26, the same versions used in CI. From the repository root, start the Flask API in one terminal:
+*Cohort Overview in the public demo. Counts, outcomes, and trajectories come from fictional records.*
+
+## Demonstration
+
+[![Watch the SLECare demonstration on YouTube](docs/media/demo-thumbnail.svg)](https://youtu.be/We_uLLUEoo8)
+
+The [demonstration video](https://youtu.be/We_uLLUEoo8) showcases the **original research prototype**. Its suitability for public disclosure is pending owner confirmation. The screenshots in this README show the separate synthetic public demo.
+
+## Project overview
+
+Lupus nephritis episode review can span baseline measurements, repeated follow-up, recorded outcomes, and model outputs. SLECare connects those workflows so a reviewer can move from a cohort pattern to the supporting episode, explore how a model scored it, and export the evidence for further analysis.
+
+- **Explore a cohort.** Filter synthetic episodes, inspect measurement trajectories, and see the denominator behind each recorded outcome.
+- **Inspect model outputs.** Review separate CKD and delayed-remission scores, signed SHAP contributions, and how a model responds to edited inputs.
+- **Compare and share.** Find similar episodes and export cohort summaries, a score registry, and artifact provenance.
+
+## Research & Recognition
+
+The dashboard grew out of research on explainable machine learning for kidney damage and remission in Malaysian lupus nephritis. Read the [original SLECare publication](https://ijstemr.org/index.php/ijstemr/article/view/7) for the study background.
+
+The following recognition is reported for the original research project and is pending owner verification of wording and attribution.
+
+| Competition | Reported recognition |
+| --- | --- |
+| INNOVERSE 2026 | Grand Winner, Gold Medal and Best Research Presentation |
+| DIIID 2026 | Merit of Distinction (Overall Champion), Best of the Best and Gold Medal |
+| SIIDEX | Silver Medal |
+
+[![Watch the original research competition presentation on YouTube](docs/media/competition-thumbnail.svg)](https://youtu.be/dYSw3I_vAtc)
+
+The [full competition presentation](https://youtu.be/dYSw3I_vAtc) showcases the **original research prototype**. Its suitability for public disclosure is pending owner confirmation.
+
+## Application showcase
+
+### Patient Risk Assessment
+
+![Synthetic Patient Risk Assessment showing separate CKD and delayed-remission scores and signed local SHAP contributions](docs/media/patient-risk-assessment.jpg)
+
+*Each outcome has its own score band and local explanation. Review priority orders the queue using the higher of the two scores.*
+
+### Patient Twins
+
+![Patient Twins constellation and ranked list of similar fictional lupus nephritis episodes](docs/media/patient-twins.jpg)
+
+*The constellation places a fictional query episode among nearby cases. Recorded outcomes and trajectories provide context for comparison.*
+
+| Module | What you can do |
+| --- | --- |
+| Cohort Overview | Filter episodes and compare recorded outcomes and kidney markers across follow-up. |
+| Patient Risk Assessment | Score a fictional episode, inspect local SHAP, and explore model sensitivity. |
+| High-Risk Patients | Filter the review queue by score band and triggering outcome. |
+| Patient Timeline | Review longitudinal measurements, recorded outcomes, and missing follow-up. |
+| Global Risk Drivers | Explore SHAP summaries and dependence plots on the synthetic holdout. |
+| Research Export | Download cohort summaries, a score registry, and an artifact manifest. |
+| Patient Twins | Compare similar fictional episodes and see which matched outcomes are known. |
+
+## System architecture
+
+![SLECare architecture showing the React dashboard, Flask API, runtime analytical services and state, and the offline generator that writes synthetic artifacts](docs/media/system-architecture.svg)
+
+The React dashboard uses relative `/api` routes. Vite proxies local requests to Flask, which links the released files by episode ID and serves scores, similarity results, chart data, SHAP images, and downloads. The offline generator produces the synthetic inputs and trained artifacts. Local inference and CI read the committed artifacts directly.
+
+## Machine learning methodology
+
+| Design choice | Implementation |
+| --- | --- |
+| Patient-grouped holdout | Every episode for a given fictional patient stays in the same partition. This preserves independence between training and holdout patients when episodes repeat. |
+| Training-only imputation | The generator computes numeric medians from training patients and applies those values to both partitions. |
+| Class-weighted CatBoost | Two classifiers use ordered feature sets and target-specific weights. One scores CKD at 24 months. The other scores absence of complete remission by 12 months among episodes with a known outcome. Baseline CKD is an input to the delayed-remission model. |
+| Episode-level similarity | Patient Twins ranks episodes by Euclidean distance over median-imputed, standardized clinical inputs. PCA supplies the two-dimensional chart. The selected episode is excluded, and a different episode for the same fictional patient remains eligible. Unknown outcomes stay out of outcome-rate denominators. |
+| Seeded reproducibility | The generator records the split, model settings, feature order, and synthetic holdout evaluation. The evaluation cutoff and dashboard score bands serve separate purposes. |
+
+See the [full synthetic evaluation report](model/synthetic_evaluation.json), [rebuild script](scripts/rebuild_synthetic_demo.py), and [project context](PROJECT_CONTEXT.md#current-implementation) for the experiment and score-band details.
+
+## Local and global explainability
+
+**Local SHAP** explains an individual model output. Positive contributions raise the raw model score and negative contributions lower it. The sensitivity explorer reports how the displayed scores change when selected inputs are edited.
+
+**Global SHAP** aggregates contribution magnitudes on held-out synthetic episodes. The plots describe how each model used features in the simulation. Feature importance and sensitivity are model associations.
+
+| CKD at 24 months | Delayed complete remission by 12 months |
+| --- | --- |
+| [![CKD global SHAP feature-importance summary on synthetic holdout episodes](assets/ckd_barplot.png)](assets/ckd_barplot.png) | [![Delayed-remission global SHAP feature-importance summary on synthetic holdout episodes](assets/remission_barplot.png)](assets/remission_barplot.png) |
+
+## Technology stack
+
+| Layer | Tools |
+| --- | --- |
+| Dashboard | React, TypeScript, Vite, Tailwind CSS, Recharts, Lucide |
+| API and data | Python, Flask, pandas, NumPy, openpyxl |
+| Models and explanation | CatBoost, native SHAP, scikit-learn for PCA and evaluation |
+| Verification | pytest, Node test runner, GitHub Actions |
+
+## Quickstart, testing and reproducibility
+
+Use Python 3.11 and Node.js 26, the same versions as CI. Run these commands from the repository root.
+
+**Terminal 1 · Flask API**
 
 ```bash
 python -m pip install -r requirements.txt
 python -m backend.app
 ```
 
-Start the React dashboard in a second terminal:
+**Terminal 2 · React dashboard**
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [the local dashboard](http://127.0.0.1:5183/) and use the prefilled demo values. The entry screen creates a browser-local session for the walkthrough. The API listens on loopback port 5001. Cohort additions and notification settings live in process memory, and test notifications are simulated.
+Open the [local dashboard](http://127.0.0.1:5183/) and use the prefilled demo values. Flask listens on loopback port 5001.
 
-## Explore the dashboard
-
-- **Cohort Overview** summarizes episodes, follow-up, and recorded outcomes.
-- **Patient Risk Assessment** scores a sample episode or accepts fictional inputs. Each outcome includes local SHAP contributions.
-- **High-Risk Patients** filters the review queue by score band and triggering outcome.
-- **Patient Timeline** shows longitudinal measurements and recorded outcomes.
-- **Global Risk Drivers** displays SHAP plots from the held-out synthetic episodes.
-- **Research Export** downloads cohort summaries, a score registry, and an artifact manifest.
-- **Patient Twins** compares an episode with similar fictional episodes and preserves unknown outcomes.
-
-## Models and evaluation
-
-The seeded generator creates 1,000 episodes for 900 fictional patients, with repeat episodes and incomplete follow-up. The evaluation holds out 180 patients and keeps all episodes for each patient together. Numeric imputation medians are calculated from training patients. The evaluation uses a 0.50 classification cutoff. The dashboard uses 0.30 and 0.70 as boundaries for operational score bands.
-
-| Simulated outcome | Inputs | Holdout episodes | Precision | Recall | F1 | ROC AUC |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| CKD at 24 months | 6 | 179 | 0.356 | 0.788 | 0.491 | 0.830 |
-| Delayed complete remission at 12 months | 5 | 175 | 0.705 | 0.736 | 0.720 | 0.747 |
-
-For CKD, the cutoff captured 26 of 33 simulated positive episodes and flagged 47 false positives. The [evaluation report](model/synthetic_evaluation.json) includes model settings, ordered feature lists, and confusion matrices. Native CatBoost SHAP supplies the local explanations and the global plots.
-
-The scores are uncalibrated. The delayed-remission positive class represents absence of complete remission by 12 months among episodes with a known outcome. Baseline CKD is an input to that model. CKD at 24 months is the target of the separate CKD model. SHAP values explain contributions to the raw model score. Sensitivity results show how the displayed score changes with different inputs.
-
-For API and artifact compatibility, `probability` carries the uncalibrated score, `protectiveFactors` carries negative SHAP contributions, and the legacy `direction` strings describe the sign of those contributions. `llmExplanation` contains deterministic summary text. The `*_rfe_features.json` filenames store the generator's fixed, ordered features.
-
-## Test and reproduce
-
-Tests use the committed synthetic fixtures and models:
+**Test and build with the shipped artifacts**
 
 ```bash
 python -m pip install -r requirements.txt pytest
@@ -60,9 +132,22 @@ node --test tests/manual-prediction.test.mjs
 npm run build
 ```
 
-For an optional rebuild, use a disposable checkout. The generator recreates the workbook, both model CSVs, both CatBoost models, and all nine SHAP plots in place.
+**Optional rebuild in a disposable checkout**
+
+The generator rewrites the workbook, model CSVs, CatBoost models, evaluation report, and all nine SHAP plots in place.
 
 ```bash
 python -m pip install -r requirements.txt -r requirements-training.txt
 python scripts/rebuild_synthetic_demo.py
 ```
+
+## Limitations and data provenance
+
+- **Synthetic provenance.** The seeded generator creates fictional patients, repeat episodes, and missing follow-up. Every public model, evaluation result, exported fixture, and dashboard screenshot derives from the synthetic demo. The original research videos and recognition refer to a separate project.
+- **Interpretation.** CatBoost outputs are uncalibrated prototype scores. The synthetic holdout evaluates behavior under the simulation. Clinical utility, calibration, and fairness require independent validation.
+- **Runtime scope.** The entry screen creates a browser-local presentation session. Cohort additions and notification settings live in process memory. Alert scenarios and test notifications are simulated.
+- **Compatibility fields.** `probability` carries the uncalibrated score, `protectiveFactors` carries negative SHAP contributions, and legacy `direction` strings describe contribution sign. `llmExplanation` contains deterministic text. The `*_rfe_features.json` filenames store fixed, ordered feature lists.
+
+## Author and collaboration
+
+Maintained by [@Izzuley](https://github.com/Izzuley). I’m interested in freelance and research collaborations on explainable ML, analytics dashboards, and reproducible research software. Use [GitHub Issues](https://github.com/Izzuley/SLECare-Demo/issues) for public collaboration proposals or reproducibility questions.
