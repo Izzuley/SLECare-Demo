@@ -75,9 +75,12 @@ def _number(
         if required:
             errors.append(_error(row, field, "Required field"))
         return None
+    if isinstance(value, bool):
+        errors.append(_error(row, field, "Enter a valid number"))
+        return None
     try:
         parsed = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         errors.append(_error(row, field, "Enter a valid number"))
         return None
     if not math.isfinite(parsed):
@@ -135,11 +138,15 @@ def _outcome(value: Any, *, row: int, field: str, errors: list[dict[str, Any]]) 
 def _normalize_episode(payload: dict[str, Any], *, row: int) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     errors: list[dict[str, Any]] = []
     patient_value = payload.get("patient_reference")
-    patient_reference = "" if _is_blank(patient_value) else str(patient_value).strip()
-    if not patient_reference:
+    patient_reference = ""
+    if _is_blank(patient_value):
         errors.append(_error(row, "patient_reference", "Required field"))
-    elif len(patient_reference) > 64:
-        errors.append(_error(row, "patient_reference", "Use 64 characters or fewer"))
+    elif isinstance(patient_value, bool) or not isinstance(patient_value, (str, int, float)):
+        errors.append(_error(row, "patient_reference", "Enter a text or numeric patient reference"))
+    else:
+        patient_reference = str(patient_value).strip()
+        if len(patient_reference) > 64:
+            errors.append(_error(row, "patient_reference", "Use 64 characters or fewer"))
 
     current_year = datetime.now(timezone.utc).year
     active_year = _number(
@@ -259,9 +266,9 @@ def _read_import(filename: str, content: bytes) -> pd.DataFrame:
     suffix = Path(filename).suffix.casefold()
     try:
         if suffix == ".csv":
-            frame = pd.read_csv(io.BytesIO(content), dtype=object)
+            frame = pd.read_csv(io.BytesIO(content), dtype=object, nrows=MAX_IMPORT_ROWS + 1)
         elif suffix == ".xlsx":
-            frame = pd.read_excel(io.BytesIO(content), dtype=object)
+            frame = pd.read_excel(io.BytesIO(content), dtype=object, nrows=MAX_IMPORT_ROWS + 1)
         else:
             raise IntakeValidationError([_error(1, "file", "Use a CSV or XLSX file")])
     except IntakeValidationError:
@@ -322,9 +329,11 @@ def preview_import(
     return result
 
 
-def commit_import(preview_token: str, *, source_keys: set[tuple[str, int, str]]) -> list[dict[str, Any]]:
+def commit_import(preview_token: object, *, source_keys: set[tuple[str, int, str]]) -> list[dict[str, Any]]:
+    if not isinstance(preview_token, str) or not preview_token.strip():
+        raise IntakeValidationError([_error(1, "previewToken", "Provide a preview token before importing")])
     with _LOCK:
-        normalized_rows = _PREVIEWS.get(str(preview_token))
+        normalized_rows = _PREVIEWS.get(preview_token)
         if normalized_rows is None:
             raise IntakeValidationError([_error(1, "previewToken", "Preview this file again before importing")])
         seen = _current_keys(source_keys)
@@ -338,7 +347,7 @@ def commit_import(preview_token: str, *, source_keys: set[tuple[str, int, str]])
             raise IntakeValidationError(duplicate_errors)
         added = [_materialize(normalized, source="spreadsheet_import") for normalized in normalized_rows]
         _ADDED_EPISODES.extend(added)
-        _PREVIEWS.pop(str(preview_token), None)
+        _PREVIEWS.pop(preview_token)
         return deepcopy(added)
 
 

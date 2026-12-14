@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_file, send_from_directory
+from werkzeug.exceptions import BadRequest, RequestEntityTooLarge, UnsupportedMediaType
 
 from .cohort_intake import (
+    MAX_IMPORT_BYTES,
     IntakeValidationError,
     add_single_episode,
     commit_import,
@@ -14,6 +16,7 @@ from .cohort_intake import (
 from .services import (
     ASSET_DIR,
     cohort_source_keys,
+    find_patient_inputs,
     find_twins,
     get_dashboard_payload,
     predict_patient,
@@ -28,19 +31,37 @@ from .presentation_services import (
 )
 
 app = Flask(__name__)
+# Allow multipart headers in addition to the file limit.
+app.config["MAX_CONTENT_LENGTH"] = MAX_IMPORT_BYTES + 64 * 1024
 
 
-def _json_body() -> dict:
-    """Parse the request JSON, tolerating empty/malformed bodies."""
+def _json_body(*, allow_empty: bool = False) -> dict:
+    if allow_empty and not request.get_data():
+        return {}
     try:
-        body = request.get_json(force=True, silent=True)
-    except Exception:  # noqa: BLE001 - any parse failure becomes an empty body
-        body = None
-    return body if isinstance(body, dict) else {}
+        body = request.get_json()
+    except (BadRequest, UnsupportedMediaType) as err:
+        raise ValueError("Send a valid JSON object with Content-Type application/json.") from err
+    if not isinstance(body, dict):
+        raise ValueError("Request body must be a JSON object.")
+    return body
 
 
-def _as_inputs(value: object) -> dict:
-    return value if isinstance(value, dict) else {}
+def _object_field(body: dict, field: str) -> dict | None:
+    if field not in body:
+        return None
+    value = body[field]
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} must be a JSON object.")
+    return value
+
+
+def _episode_ref(body: dict) -> str | None:
+    for field in ("episodeId", "patientRef"):
+        value = body.get(field)
+        if value is not None and (not isinstance(value, str) or not value.strip()):
+            raise ValueError(f"{field} must be a nonempty string.")
+    return body.get("episodeId") or body.get("patientRef")
 
 
 @app.errorhandler(ValueError)
@@ -53,14 +74,31 @@ def dashboard():
     return jsonify(get_dashboard_payload())
 
 
-def _intake_error(err: IntakeValidationError):
-    return jsonify({"error": "Patient intake validation failed", "errors": err.errors}), 400
+def _intake_error(err: IntakeValidationError, status: int = 400):
+    return jsonify({"error": "Patient intake validation failed", "errors": err.errors}), status
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def _handle_request_too_large(err: RequestEntityTooLarge):
+    if request.endpoint == "preview_cohort_import":
+        return _intake_error(
+            IntakeValidationError([{"row": 1, "field": "file", "message": "File must be 2 MB or smaller"}]),
+            status=413,
+        )
+    return jsonify({"error": "Invalid request", "detail": "Request body is too large."}), 413
+
+
+def _intake_body() -> dict:
+    try:
+        return _json_body()
+    except ValueError as err:
+        raise IntakeValidationError([{"row": 1, "field": "body", "message": str(err)}]) from err
 
 
 @app.post("/api/cohort/patients")
 def add_cohort_patient():
     try:
-        episode = add_single_episode(_json_body(), source_keys=cohort_source_keys())
+        episode = add_single_episode(_intake_body(), source_keys=cohort_source_keys())
     except IntakeValidationError as err:
         return _intake_error(err)
     get_dashboard_payload.cache_clear()
@@ -73,7 +111,10 @@ def preview_cohort_import():
     if uploaded is None:
         return _intake_error(IntakeValidationError([{"row": 1, "field": "file", "message": "Choose a CSV or XLSX file"}]))
     try:
-        preview = preview_import(uploaded.filename or "upload", uploaded.read(), source_keys=cohort_source_keys())
+        content = uploaded.read(MAX_IMPORT_BYTES + 1)
+        if len(content) > MAX_IMPORT_BYTES:
+            raise RequestEntityTooLarge()
+        preview = preview_import(uploaded.filename or "upload", content, source_keys=cohort_source_keys())
     except IntakeValidationError as err:
         return _intake_error(err)
     return jsonify(preview)
@@ -82,7 +123,7 @@ def preview_cohort_import():
 @app.post("/api/cohort/import/commit")
 def commit_cohort_import():
     try:
-        added = commit_import(_json_body().get("previewToken", ""), source_keys=cohort_source_keys())
+        added = commit_import(_intake_body().get("previewToken"), source_keys=cohort_source_keys())
     except IntakeValidationError as err:
         return _intake_error(err)
     get_dashboard_payload.cache_clear()
@@ -101,13 +142,13 @@ def cohort_import_template():
 @app.post("/api/predict")
 def predict():
     body = _json_body()
-    patient_ref = body.get("episodeId") or body.get("patientRef")
-    inputs = _as_inputs(body.get("inputs"))
-    if not inputs:
-        from .services import find_patient_inputs
-
-        inputs = find_patient_inputs(patient_ref) or {}
-    return jsonify(predict_patient(inputs, patient_ref, selected_target=body.get("target")))
+    patient_ref = _episode_ref(body)
+    inputs = _object_field(body, "inputs")
+    if not inputs and patient_ref:
+        inputs = find_patient_inputs(patient_ref)
+        if inputs is None:
+            raise ValueError("Select a known episode or supply model-ready inputs.")
+    return jsonify(predict_patient(inputs or {}, patient_ref, selected_target=body.get("target")))
 
 
 @app.post("/api/simulate")
@@ -115,20 +156,22 @@ def simulate():
     body = _json_body()
     return jsonify(
         simulate_patient(
-            body.get("patientRef"),
-            _as_inputs(body.get("modifiedInputs")),
-            body.get("baselineInputs"),
+            _episode_ref(body),
+            _object_field(body, "modifiedInputs") or {},
+            _object_field(body, "baselineInputs"),
         )
     )
 
 
 @app.post("/api/twins")
 def twins():
-    body = _json_body()
+    body = _json_body(allow_empty=True)
+    clinical_inputs = _object_field(body, "clinicalInputs")
+    legacy_inputs = _object_field(body, "inputs")
     return jsonify(
         find_twins(
-            body.get("episodeId") or body.get("patientRef"),
-            _as_inputs(body.get("clinicalInputs") or body.get("inputs")),
+            _episode_ref(body),
+            clinical_inputs or legacy_inputs,
             body.get("n", 12),
         )
     )

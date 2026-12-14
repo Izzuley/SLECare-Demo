@@ -75,7 +75,7 @@ def get_notification_scenarios() -> dict[str, Any]:
         "generatedAt": _iso(generated_at),
         "mode": "presentation",
         "notifications": notifications,
-        "disclosure": "Recent review-priority alerts",
+        "disclosure": "Simulated review-priority alerts for fictional episodes.",
     }
 
 
@@ -88,35 +88,34 @@ def get_notification_settings() -> dict[str, Any]:
         "mode": "in_memory_presentation",
         "settings": settings,
         "recentDeliveries": list(reversed(deliveries)),
-        "disclosure": "Alert routing and delivery preferences",
+        "disclosure": "Demo preferences and test receipts live in server memory. Email delivery is simulated.",
     }
 
 
 def save_notification_settings(payload: dict[str, Any]) -> dict[str, Any]:
-    email = str(payload.get("email", "")).strip()
-    if not _EMAIL_PATTERN.match(email):
+    email = payload.get("email")
+    if not isinstance(email, str) or not _EMAIL_PATTERN.fullmatch(email.strip()):
         raise ValueError("Enter a valid notification email address.")
+    settings = {}
+    for field, default in (("emailEnabled", True), ("highPriorityOnly", True), ("digestEnabled", False)):
+        value = payload.get(field, default)
+        if not isinstance(value, bool):
+            raise ValueError(f"{field} must be a JSON boolean.")
+        settings[field] = value
     with _LOCK:
-        _SETTINGS.update(
-            {
-                "email": email,
-                "emailEnabled": bool(payload.get("emailEnabled", True)),
-                "highPriorityOnly": bool(payload.get("highPriorityOnly", True)),
-                "digestEnabled": bool(payload.get("digestEnabled", False)),
-                "updatedAt": _iso(_utc_now()),
-            }
-        )
+        _SETTINGS.update(settings, email=email.strip(), updatedAt=_iso(_utc_now()))
     return get_notification_settings()
 
 
 def create_test_delivery(payload: dict[str, Any]) -> dict[str, Any]:
-    email = str(payload.get("email") or _SETTINGS["email"]).strip()
-    if not _EMAIL_PATTERN.match(email):
+    with _LOCK:
+        email = payload.get("email", _SETTINGS["email"])
+    if not isinstance(email, str) or not _EMAIL_PATTERN.fullmatch(email.strip()):
         raise ValueError("Enter a valid email address before sending a test alert.")
     now = _utc_now()
     delivery = {
         "id": f"demo-{uuid.uuid4().hex[:10]}",
-        "recipient": email,
+        "recipient": email.strip(),
         "subject": "SLECare alert: CKD requires review",
         "status": "presentation_queued",
         "createdAt": _iso(now),

@@ -161,6 +161,92 @@ def test_prediction_endpoint_rejects_unknown_model_target():
     assert response.status_code == 400
 
 
+@pytest.mark.parametrize("route", ["/api/predict", "/api/simulate", "/api/twins"])
+@pytest.mark.parametrize("body", ["{", "null", "[]"])
+def test_model_routes_reject_malformed_and_non_object_json(route, body):
+    response = app.test_client().post(route, data=body, content_type="application/json")
+    assert response.status_code == 400
+    assert "JSON object" in response.get_json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("route", "payload", "detail"),
+    [
+        ("/api/predict", {"inputs": []}, "inputs"),
+        ("/api/predict", {"episodeId": 42}, "episodeId"),
+        ("/api/predict", {"patientRef": "unknown-episode"}, "known episode"),
+        ("/api/simulate", {"baselineInputs": []}, "baselineInputs"),
+        ("/api/simulate", {"modifiedInputs": []}, "modifiedInputs"),
+        ("/api/simulate", {"patientRef": "unknown-episode"}, "known episode"),
+        ("/api/twins", {"clinicalInputs": []}, "clinicalInputs"),
+        ("/api/twins", {"inputs": []}, "inputs"),
+        ("/api/twins", {"patientRef": {}}, "patientRef"),
+        ("/api/twins", {"episodeId": "unknown-episode"}, "known episode"),
+        ("/api/twins", {"n": 3.5}, "whole number"),
+        ("/api/twins", {"n": True}, "whole number"),
+    ],
+)
+def test_model_routes_reject_invalid_request_fields(route, payload, detail):
+    response = app.test_client().post(route, json=payload)
+    assert response.status_code == 400
+    assert detail in response.get_json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("feature", "value"),
+    [
+        ("CREAT BASELINE", True),
+        ("CREAT BASELINE", float("inf")),
+        ("CREAT BASELINE", "NaN"),
+        ("RACE", 1.25),
+        ("LA", 3),
+        ("AC KIDNEY INJURY INITIAL (AKI)", -1),
+        ("CKD", 2),
+    ],
+)
+def test_prediction_rejects_invalid_model_values_before_frame_preparation(feature, value, monkeypatch):
+    inputs = {**_patient_rows()[0]["inputs"], feature: value}
+
+    def unexpected_frame(*args, **kwargs):
+        pytest.fail("Rejected model inputs must never reach frame preparation")
+
+    monkeypatch.setattr("backend.services._prepared_frame", unexpected_frame)
+    response = app.test_client().post("/api/predict", json={"inputs": inputs})
+    assert response.status_code == 400
+    assert feature in response.get_json()["detail"]
+
+
+def test_prediction_lookup_aliases_and_target_input_allow_zero_and_numeric_strings():
+    client = app.test_client()
+    patient = _patient_rows()[0]
+    for field in ("episodeId", "patientRef"):
+        response = client.post("/api/predict", json={field: patient["episodeId"]})
+        assert response.status_code == 200
+        assert response.get_json()["outcomes"] == patient["prediction"]["outcomes"]
+
+    inputs = {feature: 0 for feature in _ckd_features()}
+    numeric = client.post("/api/predict", json={"target": "ckd", "inputs": inputs})
+    numeric_strings = client.post(
+        "/api/predict", json={"target": "ckd", "inputs": dict.fromkeys(inputs, "0.0")}
+    )
+    assert numeric.status_code == numeric_strings.status_code == 200
+    assert numeric.get_json()["outcomes"] == numeric_strings.get_json()["outcomes"]
+
+
+def test_simulation_validates_modifications_and_uses_canonical_baseline():
+    client = app.test_client()
+    ref = _patient_rows()[0]["episodeId"]
+    invalid = client.post("/api/simulate", json={"episodeId": ref, "modifiedInputs": {"CREAT BASELINE": True}})
+    assert invalid.status_code == 400
+    assert "CREAT BASELINE" in invalid.get_json()["detail"]
+    valid = client.post("/api/simulate", json={"episodeId": ref, "modifiedInputs": {"CREAT BASELINE": "0"}})
+    assert valid.status_code == 200
+    result = valid.get_json()
+    assert result["modifiedInputs"] == {"CREAT BASELINE": 0}
+    assert result["baseline"]["outcomes"] == _patient_rows()[0]["prediction"]["outcomes"]
+    assert len(result["deltas"]) == 2
+
+
 def test_dashboard_contract_and_research_bundle():
     client = app.test_client()
     dashboard = client.get("/api/dashboard")
@@ -207,15 +293,17 @@ def test_dashboard_contract_and_research_bundle():
 
 def test_frontend_contract_contains_safety_and_seven_module_wiring():
     app_source = (Path(__file__).parents[1] / "src" / "App.tsx").read_text(encoding="utf-8")
+    assessment_source = (Path(__file__).parents[1] / "src" / "components" / "PatientRiskAssessment.tsx").read_text(encoding="utf-8")
     cohort_source = (Path(__file__).parents[1] / "src" / "components" / "CohortOverview.tsx").read_text(encoding="utf-8")
     intake_source = (Path(__file__).parents[1] / "src" / "components" / "PatientIntakeModal.tsx").read_text(encoding="utf-8")
-    assert "Model Sensitivity Explorer" in app_source
-    assert "TopModifiableDrivers selectedPatient" not in app_source
+    assert "<PatientRiskAssessment" in app_source
+    assert "Model Sensitivity Explorer" in assessment_source
+    assert "Uncalibrated model scores" in assessment_source
     assert "Prototype model-score band" not in app_source  # supplied by API metadata
     assert 'active === "Patient Twins"' in app_source
     assert "CKD score band" in app_source
     assert "Delayed-remission score band" in app_source
-    assert "Review priority" in app_source
+    assert "Review priority" in assessment_source
     assert "Today&apos;s priority queue" in app_source
     assert 'useState<"All" | RiskCategory>("High")' in app_source
     assert 'aria-label="Filter priority"' in app_source

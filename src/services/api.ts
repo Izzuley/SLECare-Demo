@@ -31,6 +31,14 @@ async function intakeError(response: Response): Promise<IntakeApiError> {
   return new IntakeApiError(message, errors);
 }
 
+async function modelRequestError(response: Response, fallback: string): Promise<Error> {
+  if (response.status === 400) {
+    const payload = await response.json().catch(() => null);
+    if (typeof payload?.detail === "string") return new Error(payload.detail);
+  }
+  return new Error(fallback);
+}
+
 export async function loadDashboard(): Promise<DashboardPayload> {
   const response = await fetch("/api/dashboard");
   if (!response.ok) {
@@ -50,7 +58,7 @@ export async function predictPatient(
     body: JSON.stringify({ patientRef, inputs, target }),
   });
   if (!response.ok) {
-    throw new Error("Prediction service is unavailable.");
+    throw await modelRequestError(response, "Prediction service is unavailable.");
   }
   return response.json();
 }
@@ -66,7 +74,7 @@ export async function simulatePatient(
     body: JSON.stringify({ patientRef, modifiedInputs, baselineInputs }),
   });
   if (!response.ok) {
-    throw new Error("Simulation service is unavailable.");
+    throw await modelRequestError(response, "Simulation service is unavailable.");
   }
   return response.json();
 }
@@ -82,7 +90,7 @@ export async function loadTwins(
     body: JSON.stringify({ episodeId: patientRef, clinicalInputs, n }),
   });
   if (!response.ok) {
-    throw new Error("Twin constellation service is unavailable.");
+    throw await modelRequestError(response, "Twin constellation service is unavailable.");
   }
   return response.json();
 }

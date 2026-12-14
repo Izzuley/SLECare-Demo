@@ -1,3 +1,2 @@
 # Offline training, evaluation, and plotting for the synthetic demo.
 matplotlib==3.10.9
-scikit-learn==1.8.0

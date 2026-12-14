@@ -69,7 +69,7 @@ export function NotificationCenter({ open, notifications, disclosure, onClose, o
     try {
       const receipt = await sendTestNotification(settings.email);
       setDelivery(receipt);
-      setMessage("Test alert queued successfully.");
+      setMessage("Simulated test alert recorded.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to create test delivery.");
     } finally {
@@ -108,7 +108,7 @@ export function NotificationCenter({ open, notifications, disclosure, onClose, o
             ) : (
               <div className="space-y-5">
                 <div className="rounded-xl border border-teal-100 bg-teal-50 p-4">
-                  <div className="flex gap-3"><Mail className="shrink-0 text-clinical" size={20} /><div><p className="text-sm font-semibold text-teal-950">High-priority email alerts</p><p className="mt-1 text-xs leading-5 text-teal-800">Notify the clinical team when a monitored episode enters High review priority.</p></div></div>
+                  <div className="flex gap-3"><Mail className="shrink-0 text-clinical" size={20} /><div><p className="text-sm font-semibold text-teal-950">Simulated high-priority alerts</p><p className="mt-1 text-xs leading-5 text-teal-800">Preview an email alert for a fictional high-priority scenario.</p></div></div>
                 </div>
                 <label className="block">
                   <span className="label">Alert recipient</span>
@@ -130,8 +130,8 @@ export function NotificationCenter({ open, notifications, disclosure, onClose, o
                 {delivery && (
                   <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
                     <p className="text-sm font-semibold text-emerald-900">Delivery receipt · {delivery.id}</p>
-                    <p className="mt-1 text-xs text-emerald-800">Queued for {delivery.recipient}</p>
-                    <p className="mt-2 text-xs leading-5 text-emerald-700">Delivery status: queued</p>
+                    <p className="mt-1 text-xs text-emerald-800">Simulated recipient {delivery.recipient}</p>
+                    <p className="mt-2 text-xs leading-5 text-emerald-700">Test receipt recorded</p>
                   </div>
                 )}
                 <p className="text-xs leading-5 text-slate-500">{settingsResponse?.disclosure}</p>

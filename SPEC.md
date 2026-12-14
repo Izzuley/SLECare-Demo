@@ -1,0 +1,23 @@
+# SLECare Demo optimization specification
+
+- **Status** · Proposal approved. Phase 1 implemented and awaiting review, 2026-12-14.
+- **Implementation plan** · [PLANS.md](PLANS.md)
+- **Baseline and provenance** · [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
+
+## Scope and constraints
+
+Make the public synthetic dashboard easy to run, inspect, and share with prospective clients, collaborators, and technical reviewers. Preserve the dashboard's workflow, layout, stack, seven modules, model artifacts, seeded fixtures, threshold behavior, and SHAP calculations. Keep treatment and diagnostic claims out of the demonstration. Every change must address a finding in the implementation plan. Review approval precedes application changes.
+
+## Technical requirements
+
+1. A fresh Python 3.11 environment installed from runtime requirements can serve all modules, including Twins PCA. Select a maintained Node release and specify the same runtime in the README and CI. Clean installs, Python tests, Node tests, and a production frontend build are repeatable from the public checkout. CI runs on pull requests and pushes to the default branch using shipped artifacts and read-only repository permissions.
+2. JSON API routes reject malformed or structurally invalid requests with actionable JSON 4xx responses. Manual model input accepts numeric zero and supported finite numeric representations, validates shipped categorical codes before coercion, and requires only the selected model's features for target-specific predictions. Input validation respects canonical sample lookup, supported aliases, the existing Twins empty-request default, intake row errors and atomicity, and the 2 MB/500-row import limit. Notification JSON flags retain true/false semantics.
+3. Remove dead legacy driver and prediction implementations after verifying all callers. Extract Patient Risk Assessment and its live sensitivity explorer from `App.tsx` as one focused feature boundary. Preserve route names, response compatibility, component behavior, score and driver parity, and the current visual design. Revisit backend extraction only if validation and dead-code removal leave a clear benefit.
+4. User-facing text and documentation call outputs uncalibrated synthetic model scores. Distinguish positive/negative raw-score SHAP contributions, simulated score changes, and operational review priority. Explain that the 0.50 evaluation cutoff is distinct from the dashboard's 0.30/0.70 score bands. Correct LLM, RFE, and confidence implications where they misrepresent the public implementation. Explain the delayed-remission target orientation and its baseline CKD input. Existing response and artifact names may remain for compatibility with their meaning documented.
+5. Twins remains an episode-based search over the current dual-linked candidate set. Rank on full standardized clinical inputs and use PCA for visualization. Exclude the selected episode only. A different episode from the same fictional patient remains eligible under the same ranking rules as every other candidate. Preserve recorded unknowns, candidate trajectories, outcome lenses, and the 12-default, 3–30-clamped count behavior. Cover same-patient eligibility explicitly with a regression.
+
+## Portfolio requirements
+
+6. The README states the problem, implemented workflow, and reusable engineering capabilities, with a concise start path and owner-approved contact or collaboration route. It includes an authentic dashboard preview, useful screenshots, both outcome SHAP summaries, a diagram of the actual system, reproducibility commands, and an honest reading of the synthetic holdout metrics and limitations. Display synthetic provenance near evidence and screenshots. Show client work or research claims only with evidence and authorization to disclose.
+7. Record the hosting tradeoffs and recommend a recorded walkthrough as the first public demo asset. Provide a captioned walkthrough or verified owner-approved link before advertising it. Evaluate a hosted demo with a production WSGI server and same-origin API routing, including startup and memory, demo-state isolation, and repeatability. An interactive public release requires owner approval and a verified anonymous workflow. Prepare GitHub description, topics, and a website link which resolves to a verified public artifact.
+8. Record automated checks and a browser walkthrough for all seven modules using the production frontend bundle and live Flask API. Review downloadable files, SHAP image loading, local session and simulated notifications, README rendering, image provenance, and public metadata. Record remaining limitations and owner decisions at verification.

@@ -95,10 +95,40 @@ def test_api_twins_route_returns_payload():
 
 def test_api_twins_route_tolerates_empty_body():
     client = flask_app.test_client()
-    response = client.post("/api/twins", json={})
+    for request in ({}, {"json": {}}):
+        response = client.post("/api/twins", **request)
+        assert response.status_code == 200
+        assert response.get_json()["n"] == 12
+
+
+def test_twins_excludes_query_episode_and_keeps_a_ranked_episode_from_the_same_patient():
+    rows = {row["episodeId"]: row for row in _rows()}
+    query, related = "LN-E0080", "LN-E0927"
+    assert rows[query]["patientId"] == rows[related]["patientId"]
+
+    response = flask_app.test_client().post("/api/twins", json={"patientRef": query, "n": 30})
     assert response.status_code == 200
-    body = response.get_json()
-    assert body["n"] == 12  # default
+    result = response.get_json()
+    ids = {twin["id"] for twin in result["twins"]}
+    assert query not in ids
+    assert related in ids
+
+    for lens, breakdown in result["outcomeBreakdown"].items():
+        outcomes = [rows[twin["id"]]["recordedOutcomes"][lens] for twin in result["twins"]]
+        assert [twin["outcomes"][lens] for twin in result["twins"]] == outcomes
+        assert breakdown["total"] == sum(outcome is not None for outcome in outcomes)
+        assert breakdown["positive"] == outcomes.count(True)
+    assert any(value is None for twin in result["twins"] for value in twin["outcomes"].values())
+
+
+def test_twins_validates_supplied_observations_and_keeps_missing_values_supported():
+    client = flask_app.test_client()
+    invalid = client.post("/api/twins", json={"inputs": {"CREAT BASELINE": "Infinity"}})
+    assert invalid.status_code == 400
+    assert "CREAT BASELINE" in invalid.get_json()["detail"]
+    valid = client.post("/api/twins", json={"inputs": {"CREAT BASELINE": "88", "C4 PRETX": None}, "n": "3"})
+    assert valid.status_code == 200
+    assert len(valid.get_json()["twins"]) == 3
 
 
 from backend.services import MODULES  # noqa: E402
