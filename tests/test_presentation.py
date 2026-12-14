@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from backend.app import app
 from backend.services import MODULES
 
@@ -13,7 +15,7 @@ def test_presentation_notifications_use_canonical_episodes_and_explicit_provenan
     assert response.status_code == 200
     payload = response.get_json()
     assert payload["mode"] == "presentation"
-    assert payload["disclosure"] == "Recent review-priority alerts"
+    assert "Simulated" in payload["disclosure"]
     assert payload["notifications"]
     for notification in payload["notifications"]:
         assert notification["episodeId"] in episode_ids
@@ -31,7 +33,7 @@ def test_presentation_email_settings_and_delivery_are_in_memory_and_validated():
         "/api/presentation/notification-settings",
         json={
             "email": "renal.team@example.org",
-            "emailEnabled": True,
+            "emailEnabled": False,
             "highPriorityOnly": True,
             "digestEnabled": True,
         },
@@ -40,8 +42,9 @@ def test_presentation_email_settings_and_delivery_are_in_memory_and_validated():
     payload = saved.get_json()
     assert payload["mode"] == "in_memory_presentation"
     assert payload["settings"]["email"] == "renal.team@example.org"
+    assert payload["settings"]["emailEnabled"] is False
     assert payload["settings"]["digestEnabled"] is True
-    assert payload["disclosure"] == "Alert routing and delivery preferences"
+    assert "Email delivery is simulated" in payload["disclosure"]
 
     sent = client.post("/api/presentation/notifications/test", json={"email": "renal.team@example.org"})
     assert sent.status_code == 200
@@ -49,6 +52,24 @@ def test_presentation_email_settings_and_delivery_are_in_memory_and_validated():
     assert delivery["status"] == "presentation_queued"
     assert delivery["provider"] == "in_memory_presentation"
     assert "no external email was sent" in delivery["disclosure"]
+
+
+@pytest.mark.parametrize("flags", [{"emailEnabled": "false"}, {"highPriorityOnly": 1}, {"digestEnabled": None}])
+def test_invalid_notification_updates_leave_settings_unchanged(flags):
+    client = app.test_client()
+    endpoint = "/api/presentation/notification-settings"
+    before = client.get(endpoint).get_json()
+    response = client.post(endpoint, json={"email": "sandbox@example.org", **flags})
+    assert response.status_code == 400
+    assert next(iter(flags)) in response.get_json()["detail"]
+    assert client.get(endpoint).get_json() == before
+
+
+def test_notification_routes_reject_non_object_json_and_invalid_email_type():
+    client = app.test_client()
+    for endpoint in ("/api/presentation/notification-settings", "/api/presentation/notifications/test"):
+        assert client.post(endpoint, json=[]).status_code == 400
+        assert client.post(endpoint, json={"email": 8080}).status_code == 400
 
 
 def test_access_and_notifications_remain_shell_features_not_extra_modules():

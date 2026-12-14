@@ -6,7 +6,7 @@ SLECare is an explainable machine learning dashboard prototype for reviewing fic
 
 ## Run locally
 
-The demo was verified with Python 3.11 and Node.js 20. From the repository root, start the Flask API in one terminal:
+Use Python 3.11 and Node.js 26, the same versions used in CI. From the repository root, start the Flask API in one terminal:
 
 ```bash
 python -m pip install -r requirements.txt
@@ -34,7 +34,7 @@ Open [the local dashboard](http://127.0.0.1:5183/) and use the prefilled demo va
 
 ## Models and evaluation
 
-The seeded generator creates 1,000 episodes for 900 fictional patients, with repeat episodes and incomplete follow-up. The evaluation holds out 180 patients and keeps all episodes for each patient together. Numeric imputation medians are calculated from training patients. Both results use a 0.50 classification cutoff.
+The seeded generator creates 1,000 episodes for 900 fictional patients, with repeat episodes and incomplete follow-up. The evaluation holds out 180 patients and keeps all episodes for each patient together. Numeric imputation medians are calculated from training patients. The evaluation uses a 0.50 classification cutoff. The dashboard uses 0.30 and 0.70 as boundaries for operational score bands.
 
 | Simulated outcome | Inputs | Holdout episodes | Precision | Recall | F1 | ROC AUC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -43,14 +43,26 @@ The seeded generator creates 1,000 episodes for 900 fictional patients, with rep
 
 For CKD, the cutoff captured 26 of 33 simulated positive episodes and flagged 47 false positives. The [evaluation report](model/synthetic_evaluation.json) includes model settings, ordered feature lists, and confusion matrices. Native CatBoost SHAP supplies the local explanations and the global plots.
 
-## Reproduce and test
+The scores are uncalibrated. The delayed-remission positive class represents absence of complete remission by 12 months among episodes with a known outcome. Baseline CKD is an input to that model. CKD at 24 months is the target of the separate CKD model. SHAP values explain contributions to the raw model score. Sensitivity results show how the displayed score changes with different inputs.
 
-The generator recreates the workbook, both model CSVs, both CatBoost models, and all nine SHAP plots from its seeded simulation.
+For API and artifact compatibility, `probability` carries the uncalibrated score, `protectiveFactors` carries negative SHAP contributions, and the legacy `direction` strings describe the sign of those contributions. `llmExplanation` contains deterministic summary text. The `*_rfe_features.json` filenames store the generator's fixed, ordered features.
+
+## Test and reproduce
+
+Tests use the committed synthetic fixtures and models:
 
 ```bash
-python -m pip install -r requirements.txt -r requirements-training.txt pytest
-python scripts/rebuild_synthetic_demo.py
+python -m pip install -r requirements.txt pytest
+python -m pip check
+npm ci
 python -m pytest -q
 node --test tests/manual-prediction.test.mjs
 npm run build
+```
+
+For an optional rebuild, use a disposable checkout. The generator recreates the workbook, both model CSVs, both CatBoost models, and all nine SHAP plots in place.
+
+```bash
+python -m pip install -r requirements.txt -r requirements-training.txt
+python scripts/rebuild_synthetic_demo.py
 ```

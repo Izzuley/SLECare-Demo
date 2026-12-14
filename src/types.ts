@@ -216,32 +216,6 @@ export type SimulationResult = {
   safetyNote: string;
 };
 
-export type ModifiableDriver = {
-  feature: string;
-  displayName: string;
-  baselineValue: number | string | null;
-  comparisonValue: number;
-  perturbation: string;
-  baselineRisk: number;
-  simulatedRisk: number;
-  riskReduction: number;
-  riskReductionPct: number;
-  confidence: "Low" | "Low-Moderate" | "Moderate";
-  clinicalMeaning: string;
-  evidenceScope: string;
-  rank: number;
-};
-
-export type DriverEngineResult = {
-  schemaVersion: string;
-  patientRef: string;
-  generatedAt: string;
-  baselineRisk: Record<"CKD" | "Delayed remission", number>;
-  rankings: Record<"CKD" | "Delayed remission", ModifiableDriver[]>;
-  topDriver: Record<"CKD" | "Delayed remission", ModifiableDriver | null>;
-  safetyNote: string;
-};
-
 export type TwinLens = "ckd" | "delayedRemission" | "relapse";
 
 export type TwinOutcomes = Record<TwinLens, boolean | null>;

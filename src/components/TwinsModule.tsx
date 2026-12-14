@@ -83,8 +83,7 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
         <div>
           <h2 className="text-xl font-semibold text-ink">Patient Twin Constellation</h2>
           <p className="text-sm text-slate-500">
-            {selectedPatient.displayId} &middot; nearest {data.n} real cohort twins by standardized
-            clinical similarity.
+            {selectedPatient.displayId} &middot; nearest {data.twins.length} fictional episodes by standardized clinical distance.
           </p>
         </div>
       </header>
@@ -118,10 +117,10 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
                   return (
                     <div className="rounded bg-white p-2 text-xs shadow">
                       <p className="font-semibold">{point.displayId ?? point.id}</p>
-                      {point.similarity !== undefined && <p>{point.similarity}% similar</p>}
+                      {point.similarity !== undefined && <p>Relative similarity {point.similarity}/100</p>}
                       <p style={{ color: lensColor(point.outcomes?.[lens]) }}>
                         {LENS_LABEL[lens]}:{" "}
-                        {point.outcomes?.[lens] === null
+                        {point.outcomes?.[lens] == null
                           ? "unknown"
                           : point.outcomes?.[lens]
                             ? "yes"
@@ -153,7 +152,7 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
                   {
                     ...data.query,
                     id: "YOU",
-                    displayId: `${selectedPatient.displayId} (this patient)`,
+                    displayId: `${selectedPatient.displayId} (selected episode)`,
                   },
                 ]}
                 shape={(props: { cx?: number; cy?: number }) => (
@@ -180,16 +179,22 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
           <div className="card">
             <h3 className="text-sm font-semibold text-ink">Outcome of {data.twins.length} twins</h3>
             <p className="mt-1 text-2xl font-bold" style={{ color: lensColor(true) }}>
-              {breakdown.positive}/{breakdown.total}
-              <span className="ml-1 text-sm font-normal text-slate-500">({breakdown.pct}%)</span>
+              {breakdown.total > 0 ? (
+                <>
+                  {breakdown.positive}/{breakdown.total}
+                  <span className="ml-1 text-sm font-normal text-slate-500">({breakdown.pct}%)</span>
+                </>
+              ) : "Unavailable"}
             </p>
             <p className="text-xs text-slate-500">
-              {LENS_LABEL[lens]} among twins with a known outcome.
+              {breakdown.total > 0
+                ? `${LENS_LABEL[lens]} among episodes with a known outcome.`
+                : `No matched episode has a recorded outcome for ${LENS_LABEL[lens].toLowerCase()}.`}
             </p>
           </div>
 
           <div className="card">
-            <h3 className="mb-2 text-sm font-semibold text-ink">Twins by similarity</h3>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Relative similarity</h3>
             <ul className="max-h-48 space-y-1 overflow-auto text-sm">
               {data.twins.map((twin) => (
                 <li key={twin.id}>
@@ -200,7 +205,7 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
                     onClick={() => setSelectedTwinId(twin.id)}
                   >
                     <span>{twin.displayId}</span>
-                    <span className="font-medium">{twin.similarity}%</span>
+                    <span className="font-medium">{twin.similarity}/100</span>
                   </button>
                 </li>
               ))}
@@ -210,7 +215,7 @@ export function TwinsModule({ selectedPatient }: { selectedPatient: PatientRow }
           {selectedTwin && (
             <div className="card">
               <h3 className="text-sm font-semibold text-ink">{selectedTwin.displayId}</h3>
-              <p className="mb-1 text-xs text-slate-500">Real UPCI trajectory (g/g)</p>
+              <p className="mb-1 text-xs text-slate-500">Recorded synthetic UPCI trajectory (g/g)</p>
               <ResponsiveContainer width="100%" height={120}>
                 <LineChart data={selectedTwin.trajectory}>
                   <XAxis dataKey="month" tick={{ fontSize: 10 }} />

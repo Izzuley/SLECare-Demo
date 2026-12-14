@@ -47,7 +47,7 @@ THRESHOLD_METADATA = {
     "highLowerInclusive": HIGH_SCORE_CUTOFF,
     "nativeClassBoundary": 0.50,
     "label": "Model score band",
-    "rationale": "Symmetric uncertainty band around the CatBoost 0.50 class boundary.",
+    "rationale": "Demo score bands use 0.30 and 0.70. Synthetic holdout metrics use a separate 0.50 cutoff.",
 }
 
 FEATURE_LABELS = {
@@ -77,10 +77,10 @@ CLINICAL_MEANINGS = {
     "GLOBAL SCLEROSIS": "global sclerosis contributes biopsy chronic damage context in the model",
     "MONTH INTERVAL TO INDUCTION TX": "longer interval to induction treatment contributes timing context in the model",
     "UPCI PRE TX": "pretreatment proteinuria contributes kidney involvement context in the model",
-    "LA": "positive lupus anticoagulant is associated with higher predicted risk in the model",
+    "LA": "lupus anticoagulant code supplies antibody context to the model",
     "ACE/ARB": "ACE/ARB marker is included as a treatment-context variable in the model",
-    "CKD": "CKD status contributes to delayed-remission risk in the model",
-    "RACE": "race code is associated with different predicted risk patterns in the model",
+    "CKD": "baseline CKD status is an input to the delayed-remission model",
+    "RACE": "the model uses this coded value from the synthetic data",
 }
 
 PREDICTION_CACHE_MAX_SIZE = 256
@@ -89,18 +89,12 @@ _PREDICTION_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 # requests cannot corrupt the OrderedDict (move_to_end / popitem races).
 _PREDICTION_CACHE_LOCK = threading.Lock()
 
-# Continuous variables available for neutral model sensitivity analysis.
-MODIFIABLE_FEATURES: list[dict[str, Any]] = [
-    {"feature": "CREAT BASELINE", "lowerIsBetter": True},
-    {"feature": "ALBUMIN BASELINE", "lowerIsBetter": False},
-    {"feature": "UPCI PRE TX", "lowerIsBetter": True},
-    {"feature": "C4 PRETX", "lowerIsBetter": False},
-    {"feature": "CHRONIC INDEX", "lowerIsBetter": True},
-    {"feature": "ACTIVE INDEX", "lowerIsBetter": True},
-    {"feature": "GLOBAL SCLEROSIS", "lowerIsBetter": True},
-    {"feature": "MONTH INTERVAL TO INDUCTION TX", "lowerIsBetter": True},
-]
-
+MODEL_CATEGORICAL_CODES = {
+    "RACE": {0, 1, 2},
+    "LA": {0, 1, 2},
+    "AC KIDNEY INJURY INITIAL (AKI)": {0, 1},
+    "CKD": {0, 1},
+}
 
 def _clean_value(value: Any) -> Any:
     if value is None:
@@ -127,19 +121,18 @@ def _artifact_sha256(relative_path: str) -> str:
     return digest.hexdigest()
 
 
-def _is_model_numeric(value: Any) -> bool:
-    """True if a provided input value can be used as a model float.
+def _missing_input(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
 
-    Empty/None values are not "invalid" - they are simply missing and get
-    imputed with cohort medians. Anything else that cannot be parsed as a
-    finite float (e.g. a stray text entry) is flagged as invalid input.
-    """
-    if value is None or value == "":
-        return True
+
+def _finite_model_number(value: Any) -> float | None:
+    if isinstance(value, (bool, np.bool_)):
+        return None
     try:
-        return not math.isnan(float(value))
-    except (TypeError, ValueError):
-        return False
+        parsed = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def _to_model_float(value: Any, fallback: float) -> float:
@@ -148,15 +141,8 @@ def _to_model_float(value: Any, fallback: float) -> float:
     Guards every model entry point: missing, empty, non-numeric, or NaN values
     all resolve to the supplied cohort-median fallback instead of raising.
     """
-    if value is None or value == "":
-        return fallback
-    try:
-        parsed = float(value)
-    except (TypeError, ValueError):
-        return fallback
-    if math.isnan(parsed):
-        return fallback
-    return parsed
+    parsed = _finite_model_number(value)
+    return fallback if parsed is None else parsed
 
 
 def _risk_category(probability: float) -> str:
@@ -402,83 +388,6 @@ def _batch_predict_outcomes(
     return outcomes
 
 
-def _prediction_probability(model_name: str, features: list[str], source: pd.DataFrame, values: dict[str, Any]) -> float:
-    model, frame = _prepared_frame(model_name, features, source, values)
-    return float(model.predict_proba(frame)[0][1])
-
-
-def _summary_drivers(values: dict[str, Any], preferred_features: list[str]) -> list[dict[str, Any]]:
-    drivers = []
-    for feature in preferred_features:
-        value = values.get(feature)
-        if value not in (None, "", 0, 0.0):
-            drivers.append(
-                {
-                    "feature": feature,
-                    "displayName": FEATURE_LABELS.get(feature, feature.title()),
-                    "value": _clean_value(value),
-                    "shapValue": 0,
-                    "direction": "increases risk",
-                    "rank": len(drivers) + 1,
-                    "clinicalMeaning": CLINICAL_MEANINGS.get(
-                        feature, "this feature contributes to model association for prototype prioritization"
-                    ),
-                    "evidenceScope": "prototype driver summary; local SHAP is generated in Patient Risk Assessment",
-                }
-            )
-        if len(drivers) == 4:
-            break
-    return drivers
-
-
-def _fast_prediction_summary(inputs: dict[str, Any], patient_ref: str) -> dict[str, Any]:
-    ckd_probability = _prediction_probability("ckd", _ckd_features(), _ckd_df(), inputs)
-    remission_probability = _prediction_probability("remission", _remission_features(), _remission_df(), inputs)
-    result = {
-        "schemaVersion": "2.1",
-        "patientRef": patient_ref,
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "predictionKind": "summary",
-        "predictionSource": "catboost",
-        "shapSource": "mock_shap",
-        "inputValidation": {"missingRequiredFields": [], "warnings": []},
-        "outcomes": [
-            {
-                "target": "CKD",
-                "targetEvent": "CKD model score",
-                "modelFile": "model/catboost_ckd_model.pkl",
-                "probability": round(ckd_probability, 4),
-                "riskCategory": _risk_category(ckd_probability),
-                "thresholdNotes": THRESHOLD_METADATA["label"],
-                "thresholdVersion": THRESHOLD_VERSION,
-                "scoreKind": "uncalibrated_catboost_model_score",
-                "topRiskDrivers": _summary_drivers(
-                    inputs, ["CREAT BASELINE", "LA", "CHRONIC INDEX", "C4 PRETX", "RACE", "ALBUMIN BASELINE"]
-                ),
-                "protectiveFactors": [],
-            },
-            {
-                "target": "Delayed remission",
-                "targetEvent": "Delayed-remission model score",
-                "modelFile": "model/catboost_remission_model.pkl",
-                "probability": round(remission_probability, 4),
-                "riskCategory": _risk_category(remission_probability),
-                "thresholdNotes": THRESHOLD_METADATA["label"],
-                "thresholdVersion": THRESHOLD_VERSION,
-                "scoreKind": "uncalibrated_catboost_model_score",
-                "topRiskDrivers": _summary_drivers(
-                    inputs,
-                    ["CKD", "MONTH INTERVAL TO INDUCTION TX", "GLOBAL SCLEROSIS", "RACE", "ACE/ARB", "LA"],
-                ),
-                "protectiveFactors": [],
-            },
-        ],
-    }
-    result["reviewPriority"] = _review_priority(result["outcomes"])
-    result["llmExplanation"] = explain_payload(result)
-    return result
-
-
 def explain_payload(result: dict[str, Any]) -> dict[str, Any]:
     statements = []
     drivers = []
@@ -496,39 +405,28 @@ def explain_payload(result: dict[str, Any]) -> dict[str, Any]:
         "summary": " ".join(statements),
         "mainDrivers": list(dict.fromkeys(drivers))[:6],
         "protectiveFactors": list(dict.fromkeys(protective))[:4],
-        "safetyNote": "Decision-support output; interpret alongside the complete clinical record.",
+        "safetyNote": "This deterministic summary describes uncalibrated scores and SHAP contributions for a fictional episode.",
     }
 
 
 def _input_validation(inputs: dict[str, Any], selected_target: str | None = None) -> dict[str, Any]:
-    """Report missing and non-numeric fields for a prediction request.
-
-    Both missing and invalid (non-numeric) entries are imputed with cohort
-    medians downstream; this surfaces that to the clinician instead of failing.
-    """
-    inputs = inputs or {}
+    """Check the required model inputs before frame preparation or cache lookup."""
     all_features = sorted(set(
         (_ckd_features() if selected_target in (None, "ckd") else [])
         + (_remission_features() if selected_target in (None, "remission") else [])
     ))
-    missing = [feature for feature in all_features if inputs.get(feature) in (None, "")]
-    invalid = [
-        feature
-        for feature in all_features
-        if inputs.get(feature) not in (None, "") and not _is_model_numeric(inputs.get(feature))
-    ]
-    warnings: list[str] = []
-    if invalid:
-        warnings.append(
-            "Non-numeric entries ("
-            + ", ".join(FEATURE_LABELS.get(feature, feature) for feature in invalid)
-            + ") were ignored and imputed with model-ready cohort medians."
-        )
-    if missing:
-        warnings.append(
-            "Missing fields were imputed with model-ready cohort medians for prototype prediction."
-        )
-    return {"missingRequiredFields": missing, "invalidFields": invalid, "warnings": warnings}
+    missing = []
+    invalid = []
+    for feature in all_features:
+        value = inputs.get(feature)
+        if _missing_input(value):
+            missing.append(feature)
+            continue
+        parsed = _finite_model_number(value)
+        codes = MODEL_CATEGORICAL_CODES.get(feature)
+        if parsed is None or (codes is not None and parsed not in codes):
+            invalid.append(feature)
+    return {"missingRequiredFields": missing, "invalidFields": invalid, "warnings": []}
 
 
 def predict_patient(
@@ -536,9 +434,6 @@ def predict_patient(
 ) -> dict[str, Any]:
     if selected_target not in (None, "ckd", "remission"):
         raise ValueError("Prediction target must be ckd or remission")
-    cache_key = _prediction_cache_key(inputs, patient_ref, selected_target)
-    # Validation is recomputed per request and overrides any cached copy so a
-    # cache hit never replays a stale warning set for differently-validated inputs.
     validation = _input_validation(inputs, selected_target)
     if validation["invalidFields"] or validation["missingRequiredFields"]:
         problems = []
@@ -546,7 +441,11 @@ def predict_patient(
             problems.append("missing: " + ", ".join(validation["missingRequiredFields"]))
         if validation["invalidFields"]:
             problems.append("invalid: " + ", ".join(validation["invalidFields"]))
-        raise ValueError("Prediction requires complete model-ready inputs (" + "; ".join(problems) + ")")
+        raise ValueError(
+            "Prediction requires complete model-ready inputs (" + "; ".join(problems)
+            + "). Use finite numbers and the listed categorical codes."
+        )
+    cache_key = _prediction_cache_key(inputs, patient_ref, selected_target)
     cached_result = _prediction_cache_get(cache_key)
     if cached_result is not None:
         cached_result["inputValidation"] = validation
@@ -575,43 +474,11 @@ def predict_patient(
     return deepcopy(result)
 
 
-def _numeric_series_for_feature(feature: str) -> pd.Series | None:
-    for source in (_ckd_df(), _remission_df(), _raw_df()):
-        if feature in source.columns:
-            values = pd.to_numeric(source[feature], errors="coerce").dropna()
-            if not values.empty:
-                return values
-    return None
-
-
-@lru_cache(maxsize=1)
-def _modifiable_ranges() -> dict[str, dict[str, float]]:
-    """Cohort percentile ranges for each modifiable feature.
-
-    Perturbation targets are drawn from the patient cohort distribution so the
-    simulated value stays in-distribution and clinically defensible.
-    """
-    ranges: dict[str, dict[str, float]] = {}
-    for spec in MODIFIABLE_FEATURES:
-        feature = spec["feature"]
-        series = _numeric_series_for_feature(feature)
-        if series is None:
-            continue
-        ranges[feature] = {
-            "p25": float(series.quantile(0.25)),
-            "p50": float(series.median()),
-            "p75": float(series.quantile(0.75)),
-            "min": float(series.min()),
-            "max": float(series.max()),
-        }
-    return ranges
-
-
 TWIN_DEFAULT_N = 12
 TWIN_MIN_N = 3
 TWIN_MAX_N = 30
 
-# (month, raw column) pairs for a twin's real proteinuria trajectory.
+# (month, raw column) pairs for a twin's recorded synthetic trajectory.
 TWIN_TRAJECTORY_COLS = [
     (0, "UPCI PRE TX"),
     (3, "UPCI 3 MTH"),
@@ -640,13 +507,8 @@ def _twin_feature_order() -> list[str]:
 
 
 def _twin_float(value: Any) -> float:
-    if value is None or value == "":
-        return float("nan")
-    try:
-        parsed = float(value)
-    except (TypeError, ValueError):
-        return float("nan")
-    return parsed
+    parsed = _finite_model_number(value)
+    return float("nan") if parsed is None else parsed
 
 
 @lru_cache(maxsize=1)
@@ -699,7 +561,7 @@ def _twin_pca() -> tuple[Any, np.ndarray]:
     return pca, coords
 
 
-TWIN_SAFETY_NOTE = "Case-based comparison to support clinical review of similar recorded episodes."
+TWIN_SAFETY_NOTE = "Case-based comparison of fictional episodes. Similarity is relative to cohort distance."
 
 
 def _twin_bool(value: Any, positive: float) -> bool | None:
@@ -764,7 +626,11 @@ def _project_query(inputs: dict[str, Any]) -> tuple[np.ndarray, list[float]]:
     median = _twin_median()
     raw = np.array([_twin_float(inputs.get(feature)) for feature in features], dtype=float)
     raw = np.where(np.isnan(raw), median, raw)
-    z = (raw - mean) / std
+    with np.errstate(over="ignore", invalid="ignore"):
+        z = (raw - mean) / std
+        magnitude = np.linalg.norm(z)
+    if not np.isfinite(magnitude):
+        raise ValueError("Twin query values are too large to compare.")
     pca, _ = _twin_pca()
     xy = pca.transform(z.reshape(1, -1))[0]
     return z, [float(xy[0]), float(xy[1])]
@@ -773,16 +639,28 @@ def _project_query(inputs: dict[str, Any]) -> tuple[np.ndarray, list[float]]:
 def find_twins(
     patient_ref: str | None,
     inputs: dict[str, Any] | None,
-    n: int = TWIN_DEFAULT_N,
+    n: int | float | str = TWIN_DEFAULT_N,
 ) -> dict[str, Any]:
+    if isinstance(n, bool) or (isinstance(n, float) and not n.is_integer()):
+        raise ValueError("n must be a whole number of episodes.")
     try:
         n = int(n)
-    except (TypeError, ValueError):
-        n = TWIN_DEFAULT_N
+    except (TypeError, ValueError, OverflowError) as err:
+        raise ValueError("n must be a whole number of episodes.") from err
     n = max(TWIN_MIN_N, min(TWIN_MAX_N, n))
 
     if not inputs:
-        inputs = find_patient_clinical_inputs(patient_ref) or {}
+        inputs = find_patient_clinical_inputs(patient_ref)
+        if patient_ref and inputs is None:
+            raise ValueError("Select a known episode or supply clinicalInputs for comparison.")
+    else:
+        supplied = [feature for feature in _twin_feature_order() if not _missing_input(inputs.get(feature))]
+        invalid = [feature for feature in supplied if _finite_model_number(inputs[feature]) is None]
+        if invalid:
+            raise ValueError("Twin inputs must be finite numbers: " + ", ".join(invalid))
+        if not supplied:
+            raise ValueError("Supply at least one clinical input used for comparison.")
+    inputs = inputs or {}
 
     z_query, query_xy = _project_query(inputs)
     z_cohort = _twin_standardized()
@@ -844,16 +722,6 @@ def find_twins(
     }
 
 
-def _confidence_label(reduction: float) -> str:
-    # Deliberately cautious: cap at "Moderate" so outputs never read as
-    # treatment certainty. Framed as a model-association strength, not advice.
-    if reduction >= 0.10:
-        return "Moderate"
-    if reduction >= 0.03:
-        return "Low-Moderate"
-    return "Low"
-
-
 def find_patient_inputs(patient_ref: str | None) -> dict[str, Any] | None:
     """Look up the model-ready inputs for a stored sample patient by reference."""
     if not patient_ref:
@@ -904,7 +772,7 @@ def simulate_patient(
     modified_inputs: dict[str, Any],
     baseline_inputs: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Clinical What-If Explorer: re-run prediction with modified variables.
+    """Recompute model scores with modified inputs for sensitivity analysis.
 
     Returns the baseline prediction, the simulated prediction (each a full
     CatBoost + local SHAP RiskResult), and per-outcome deltas.
@@ -912,16 +780,16 @@ def simulate_patient(
     if baseline_inputs is None:
         baseline_inputs = find_patient_inputs(patient_ref)
     if baseline_inputs is None:
-        baseline_inputs = {}
+        raise ValueError("Select a known episode or supply baselineInputs for simulation.")
 
-    sanitized: dict[str, Any] = {}
+    sanitized: dict[str, float] = {}
     for key, value in (modified_inputs or {}).items():
-        if value in (None, ""):
+        if _missing_input(value):
             continue
-        try:
-            sanitized[key] = float(value)
-        except (TypeError, ValueError):
-            sanitized[key] = value
+        parsed = _finite_model_number(value)
+        if parsed is None:
+            raise ValueError(f"Modified input {key} must be a finite number.")
+        sanitized[key] = parsed
 
     simulated_inputs = {**baseline_inputs, **sanitized}
 
@@ -942,117 +810,6 @@ def simulate_patient(
         "baseline": baseline,
         "simulated": simulated,
         "deltas": deltas,
-        "safetyNote": SAFETY_NOTE,
-    }
-
-
-def _target_specs() -> list[dict[str, Any]]:
-    return [
-        {"target": "CKD", "model": "ckd", "features": _ckd_features(), "source": _ckd_df()},
-        {
-            "target": "Delayed remission",
-            "model": "remission",
-            "features": _remission_features(),
-            "source": _remission_df(),
-        },
-    ]
-
-
-def _removed_driver_simulation(
-    patient_ref: str | None,
-    baseline_inputs: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Disabled legacy analysis retained only for source-history compatibility.
-
-    Perturbs each candidate variable toward a cohort comparison value,
-    quartile, re-runs the prediction, and ranks variables by the predicted risk
-    reduction for each outcome. Reported as model associations, not advice.
-    """
-    raise RuntimeError("The driver-suggestion feature has been removed from the dashboard.")
-    if baseline_inputs is None:
-        baseline_inputs = find_patient_inputs(patient_ref)
-    if baseline_inputs is None:
-        baseline_inputs = {}
-
-    ranges = _modifiable_ranges()
-    specs = _target_specs()
-    baseline_probs = {
-        spec["target"]: round(
-            _prediction_probability(spec["model"], spec["features"], spec["source"], baseline_inputs),
-            4,
-        )
-        for spec in specs
-    }
-
-    rankings: dict[str, list[dict[str, Any]]] = {spec["target"]: [] for spec in specs}
-
-    for mod in MODIFIABLE_FEATURES:
-        feature = mod["feature"]
-        lower_is_better = mod["lowerIsBetter"]
-        if feature not in ranges:
-            continue
-
-        current = baseline_inputs.get(feature)
-        try:
-            current_value = float(current) if current not in (None, "") else None
-        except (TypeError, ValueError):
-            current_value = None
-        if current_value is None:
-            continue
-
-        target_value = ranges[feature]["p25"] if lower_is_better else ranges[feature]["p75"]
-        # Legacy comparison logic; this function is intentionally unreachable.
-        # patient's current value; otherwise there is no improvement to claim.
-        if lower_is_better and target_value >= current_value:
-            continue
-        if not lower_is_better and target_value <= current_value:
-            continue
-
-        perturbed_inputs = {**baseline_inputs, feature: target_value}
-
-        for spec in specs:
-            target = spec["target"]
-            new_prob = round(
-                _prediction_probability(spec["model"], spec["features"], spec["source"], perturbed_inputs),
-                4,
-            )
-            reduction = round(baseline_probs[target] - new_prob, 4)
-            if reduction <= 0:
-                continue
-            change = "decrease" if lower_is_better else "increase"
-            rankings[target].append(
-                {
-                    "feature": feature,
-                    "displayName": FEATURE_LABELS.get(feature, feature.title()),
-                    "baselineValue": _clean_value(current_value),
-                    "comparisonValue": round(target_value, 3),
-                    "perturbation": f"Model {change} toward cohort {'25th' if lower_is_better else '75th'} percentile",
-                    "baselineRisk": baseline_probs[target],
-                    "simulatedRisk": new_prob,
-                    "riskReduction": reduction,
-                    "riskReductionPct": round(reduction * 100, 1),
-                    "confidence": _confidence_label(reduction),
-                    "clinicalMeaning": CLINICAL_MEANINGS.get(
-                        feature, "this feature contributes to the model association for this prediction"
-                    ),
-                    "evidenceScope": "model association, not causation",
-                }
-            )
-
-    top_driver: dict[str, Any] = {}
-    for target, drivers in rankings.items():
-        drivers.sort(key=lambda item: item["riskReduction"], reverse=True)
-        for rank, driver in enumerate(drivers, start=1):
-            driver["rank"] = rank
-        top_driver[target] = drivers[0] if drivers else None
-
-    return {
-        "schemaVersion": "1.0",
-        "patientRef": patient_ref or "Manual input",
-        "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "baselineRisk": baseline_probs,
-        "rankings": rankings,
-        "topDriver": top_driver,
         "safetyNote": SAFETY_NOTE,
     }
 

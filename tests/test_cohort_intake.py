@@ -3,10 +3,13 @@ from __future__ import annotations
 import io
 
 import pytest
+from openpyxl import Workbook
 
 from backend.app import app
 from backend.cohort_intake import (
     TEMPLATE_COLUMNS,
+    MAX_IMPORT_BYTES,
+    MAX_IMPORT_ROWS,
     IntakeValidationError,
     add_single_episode,
     commit_import,
@@ -150,3 +153,56 @@ def test_import_api_previews_then_commits_without_partial_mutation():
     template = client.get("/api/cohort/import-template.csv")
     assert template.status_code == 200
     assert template.mimetype == "text/csv"
+
+
+def test_xlsx_preview_commit_and_token_reuse():
+    client = app.test_client()
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.append(TEMPLATE_COLUMNS)
+    sheet.append([valid_episode().get(field) for field in TEMPLATE_COLUMNS])
+    content = io.BytesIO()
+    workbook.save(content)
+    workbook.close()
+    content.seek(0)
+
+    preview = client.post("/api/cohort/import/preview", data={"file": (content, "cohort.xlsx")})
+    assert preview.status_code == 200
+    assert not list_added_episodes()
+    payload = {"previewToken": preview.get_json()["previewToken"]}
+    assert client.post("/api/cohort/import/commit", json=payload).status_code == 201
+    assert client.post("/api/cohort/import/commit", json=payload).status_code == 400
+    assert len(list_added_episodes()) == 1
+
+
+def test_import_rejects_size_and_row_limits_without_mutating_the_registry():
+    client = app.test_client()
+    for size in (MAX_IMPORT_BYTES + 1, MAX_IMPORT_BYTES + 128 * 1024):
+        response = client.post(
+            "/api/cohort/import/preview", data={"file": (io.BytesIO(b"x" * size), "cohort.csv")}
+        )
+        assert response.status_code == 413
+        assert "2 MB" in response.get_json()["errors"][0]["message"]
+
+    rows = ["patient_reference,active_ln_year,ln_class"]
+    rows.extend(f"TEST-{n},2026,III" for n in range(MAX_IMPORT_ROWS + 1))
+    content = io.BytesIO("\n".join(rows).encode())
+    response = client.post("/api/cohort/import/preview", data={"file": (content, "cohort.csv")})
+    assert response.status_code == 400
+    assert "500 rows" in response.get_json()["errors"][0]["message"]
+    assert not list_added_episodes()
+
+
+def test_intake_routes_keep_field_errors_for_invalid_request_types():
+    client = app.test_client()
+    for url in ("/api/cohort/patients", "/api/cohort/import/commit"):
+        response = client.post(url, json=[])
+        assert response.status_code == 400
+        assert response.get_json()["errors"][0]["field"] == "body"
+    response = client.post("/api/cohort/import/commit", json={"previewToken": []})
+    assert response.status_code == 400
+    assert response.get_json()["errors"][0]["field"] == "previewToken"
+    response = client.post("/api/cohort/patients", json=valid_episode(patient_reference={}, age_at_induction=True))
+    assert response.status_code == 400
+    assert {error["field"] for error in response.get_json()["errors"]} == {"patient_reference", "age_at_induction"}
+    assert not list_added_episodes()
