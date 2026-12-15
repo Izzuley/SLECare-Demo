@@ -1,6 +1,8 @@
 # SLECare — Explainable Machine Learning for Lupus Nephritis
 
-SLECare brings cohort analytics, explainable CatBoost scoring, and episode comparison into one research dashboard. This public case study shows how a data and ML workflow can become a usable, reproducible application. It runs on fully synthetic records.
+SLECare demonstrates end-to-end predictive modelling, explainable AI, and clinical analytics in a research application for lupus nephritis. The public demo takes synthetic records from reproducible model training through CatBoost scoring and SHAP explanations to cohort review, episode comparison, and research exports.
+
+**1,000 synthetic episodes · 900 fictional patients · 2 CatBoost models · 7 integrated application modules**
 
 [![CI](https://github.com/Izzuley/SLECare-Demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Izzuley/SLECare-Demo/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB)
@@ -26,7 +28,7 @@ Lupus nephritis episode review can span baseline measurements, repeated follow-u
 
 ## Research & Recognition
 
-The dashboard grew out of research on explainable machine learning for kidney damage and remission in Malaysian lupus nephritis. Read the [original SLECare publication](https://ijstemr.org/index.php/ijstemr/article/view/7) for the study background.
+The dashboard grew out of research on explainable machine learning for kidney damage and remission in Malaysian lupus nephritis. [Original SLECare publication (publisher PDF)](https://ijstemr.org/index.php/ijstemr/article/download/7/5/49)
 
 The following recognition is reported for the original research project and is pending owner verification of wording and attribution.
 
@@ -150,4 +152,6 @@ python scripts/rebuild_synthetic_demo.py
 
 ## Author and collaboration
 
-Maintained by [@Izzuley](https://github.com/Izzuley). I’m interested in freelance and research collaborations on explainable ML, analytics dashboards, and reproducible research software. Use [GitHub Issues](https://github.com/Izzuley/SLECare-Demo/issues) for public collaboration proposals or reproducibility questions.
+**Muhammad Izzul Islam Faisal** develops predictive models, explainable AI, and clinical analytics tools for research applications. His freelance and research collaboration interests include ML workflows, analytics dashboards, and reproducible research software. [GitHub profile](https://github.com/Izzuley)
+
+Use GitHub Issues for bug reports, technical questions, and reproducibility issues. [SLECare Demo issues](https://github.com/Izzuley/SLECare-Demo/issues)

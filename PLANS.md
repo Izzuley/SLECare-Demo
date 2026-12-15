@@ -70,29 +70,29 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 
 - [x] Place a clickable thumbnail for the supplied [demonstration](https://youtu.be/We_uLLUEoo8) near the top and the supplied [competition presentation](https://youtu.be/dYSw3I_vAtc) in Research & Recognition. Label both as original research footage pending public-disclosure confirmation. Include the three competition entries as reported recognition pending wording and attribution verification.
 - [x] Use standalone thumbnail graphics and local captures of the public synthetic application. Phase 2 uses the existing videos and local execution.
-- [x] Package the rendered README and the proposed About fields below for draft review. Repository settings changes remain a separate owner decision.
+- [x] Package the rendered README for final draft review. Apply the approved description and topics, and keep the website proposal pending video clearance.
 
 #### Phase 2 acceptance evidence
 
 | Requirement | Evidence |
 | --- | --- |
 | Branch and scope | Branched from `main` at `0b6fcb8`, which includes Phase 1. The change is limited to the README, SDD documents, and six assets in `docs/media/`. |
-| Authentic captures | Three browser images from the local production frontend and Flask at 1280 × 1000 px. Cohort Overview shows outcome denominators and charts, Patient Risk Assessment shows generated signed SHAP, and Patient Twins shows the constellation and fictional matches. |
-| Documentation | The case study retains the runtime commands, verification commands, optional rebuild, and legacy field explanations. Outcomes and methods link to the unmodified evaluation artifact. All seven modules are documented. |
-| Videos and recognition | YouTube returned public metadata for both video IDs. The repository contains standalone link cards with no video frames. Owner disclosure approval and award verification remain open. The original study background links to its public publication. |
+| Authentic captures | Three browser images from the local production frontend and Flask at 1600 × 1120 px. Cohort Overview fits on one line, Patient Risk Assessment shows both model score cards alongside signed local SHAP, and Patient Twins shows the constellation and ranked fictional matches. |
+| Documentation | The opening highlights end-to-end predictive modelling and lists 1,000 synthetic episodes, 900 fictional patients, two CatBoost models, and seven modules. The author section uses the published byline and directs technical questions to GitHub Issues. The README keeps the full evaluation report linked and gives the runtime and rebuild instructions. |
+| Videos and recognition | Both original-prototype videos retain the standalone link cards while public disclosure is pending. Award wording and attribution remain pending explicit owner confirmation. The linked journal PDF was checked against the title and author byline. Its listed DOI returned HTTP 404. |
 | Verification | All eleven images loaded in the rendered GitHub README, including the badges and both SHAP plots. The two thumbnail links resolve to the supplied video URLs. `pip check`, all 70 Python tests, seven Node tests, and the production build passed with Python 3.11.9 and Node 26.15.0. Application files, evaluation, models, data, and SHAP artifacts match `main`. [Rendered README preview](https://github.com/Izzuley/SLECare-Demo/blob/phase-2-portfolio-optimization/README.md) |
 
-#### Proposed GitHub About metadata
+#### GitHub About metadata
 
 - **Description** · End-to-end explainable healthcare ML application integrating CatBoost, SHAP, clinical cohort analytics and episode-level similarity using synthetic data.
 - **Topics** · `machine-learning`, `explainable-ai`, `healthcare-ai`, `healthcare-analytics`, `clinical-data-science`, `predictive-modeling`, `catboost`, `shap`, `python`, `react`, `typescript`, `flask`, `synthetic-data`, `lupus-nephritis`.
-- **Website** · [Primary demonstration video](https://youtu.be/We_uLLUEoo8), pending owner clearance.
+- **Website** · [Primary demonstration video](https://youtu.be/We_uLLUEoo8) proposed. The GitHub website field is empty pending owner clearance. The description and all fourteen topics are live and verified.
 
 #### Outstanding owner decisions
 
 - Confirm that both original-prototype videos are suitable for public disclosure and that the primary video can serve as the repository website.
 - Verify the award wording, competition names, and attribution to the original research team. Confirm any preferred collaboration contact and licensing or reuse terms.
-- Approve the proposed About fields and the Phase 2 draft before Phase 3.
+- Approve the final Phase 2 draft before Phase 3.
 
 ### Phase 3 · Final verification
 
