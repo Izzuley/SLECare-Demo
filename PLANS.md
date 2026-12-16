@@ -1,6 +1,6 @@
 # SLECare Demo optimization implementation plan
 
-- **Status** · Proposal approved. Phase 1 implemented and awaiting review, 2026-12-14.
+- **Status** · Phase 1 merged. Phase 3 verification is recorded below for final review in draft PR #2.
 - **Goal** · Make the synthetic dashboard reproducible and present it as a credible freelance and research case study.
 - **Architecture** · Keep React and Flask connected through same-origin `/api/*` routes. Use the shipped CatBoost, cohort, and SHAP artifacts for runtime verification.
 - **Spec and constraints** · [SPEC.md](SPEC.md) and [AGENTS.md](AGENTS.md) apply to every task. Use the existing Python and Node test runners.
@@ -60,25 +60,47 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 
 ### Phase 2 · Portfolio optimization
 
-**4. Build the README case study and capture evidence.** Touch `README.md` and add a small set of assets under `docs/media/`.
+**4. Build the case study on a new branch from `main`.**
 
-- [ ] Open with the domain problem and the workflow delivered. Feature an actual synthetic dashboard screenshot. Support the story with an assessment/local SHAP view and a Twins view, and reuse the two committed global SHAP bar plots. Provide alt text and meaningful captions. Ensure images remain legible at GitHub widths and hide personal browser/profile details.
-- [ ] Diagram React → Flask → registry and models → SHAP, Twins, and export. Identify the offline generator and process-local state. Document quickstart, test/build commands independent of regeneration, and optional artifact rebuilding in a disposable checkout. Verify commands on the documented runtimes.
-- [ ] Preserve the patient-disjoint synthetic holdout and CKD tradeoff, including 26 of 33 simulated positives captured with 47 false positives at the 0.50 evaluation cutoff. Explain that the results describe the simulator and that the public artifacts cannot establish clinical utility, calibration, or fairness. Add a verified collaboration/contact path using details approved by the owner.
+- [x] Follow the approved order in [SPEC.md](SPEC.md#portfolio-requirements). Use the Cohort Overview hero, assessment and Twins screenshots, and existing CKD and delayed-remission SHAP summaries. Document all seven modules and provide image alt text and captions.
+- [x] Diagram the relative API, runtime services, process-local state, shipped assets, and offline generator. Preserve Python and Node setup, tests, production build, and optional disposable-checkout rebuild instructions.
+- [x] Cover the patient-disjoint holdout, training-only imputation, class-weighted CatBoost, native SHAP, and episode-level similarity. Keep all numerical predictive performance in the existing [evaluation report](model/synthetic_evaluation.json). Preserve the distinction between the synthetic demo and original research, and use the public GitHub profile as the collaboration route.
 
-**5. Choose a public demonstration and prepare repository metadata.**
+**5. Package the demonstrations and metadata for review.**
 
-- [ ] Recommend a captioned recording of about two to three minutes as the first asset. Start with the cohort, then follow a fictional episode through both scores and native SHAP, Twins, and Research Export. Use the production build connected to Flask. Review the video and linked preview before publishing.
-- [ ] Compare with a single Python-capable service serving the built frontend and Flask API behind one origin. Test cold-start and steady-state latency, peak memory while warming/scoring and running PCA, all API routes, and repeatability after restart if hosting is approved. Shared mutable intake, notification state, and simulated email addresses need an isolation decision before public access. GitHub Pages can host static supporting material. The full app requires a Python-capable host. [Render Flask deploy guide](https://render.com/docs/deploy-flask) · [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site)
-- [ ] Propose an About description such as “Synthetic lupus nephritis dashboard demonstrating CatBoost scoring, SHAP explanations, and episode-level similarity.” Candidate topics are `healthcare-analytics`, `machine-learning`, `explainable-ai`, `catboost`, `shap`, `synthetic-data`, `react`, and `flask`. Use a verified recording, case study, or hosted demo URL as the website. Confirm licensing and attribution with the owner. Review the public metadata after approved publication.
+- [x] Place a clickable thumbnail for the supplied [demonstration](https://youtu.be/We_uLLUEoo8) near the top and the supplied [competition presentation](https://youtu.be/dYSw3I_vAtc) in Research & Recognition. Label both as original research footage pending public-disclosure confirmation. Include the three competition entries as reported recognition pending wording and attribution verification.
+- [x] Use standalone thumbnail graphics and local captures of the public synthetic application. Phase 2 uses the existing videos and local execution.
+- [x] Package the rendered README for final draft review. Apply the approved description and topics, and keep the website proposal pending video clearance.
+
+#### Phase 2 acceptance evidence
+
+| Requirement | Evidence |
+| --- | --- |
+| Branch and scope | Branched from `main` at `0b6fcb8`, which includes Phase 1. The change is limited to the README, SDD documents, and six assets in `docs/media/`. |
+| Authentic captures | Three browser images from the local production frontend and Flask at 1600 × 1120 px. Cohort Overview fits on one line, Patient Risk Assessment shows both model score cards alongside signed local SHAP, and Patient Twins shows the constellation and ranked fictional matches. |
+| Documentation | The opening highlights end-to-end predictive modelling and lists 1,000 synthetic episodes, 900 fictional patients, two CatBoost models, and seven modules. The author section uses the published byline and directs technical questions to GitHub Issues. The README keeps the full evaluation report linked and gives the runtime and rebuild instructions. |
+| Videos and recognition | Both original-prototype videos retain the standalone link cards while public disclosure is pending. Award wording and attribution remain pending explicit owner confirmation. The linked journal PDF was checked against the title and author byline. Its listed DOI returned HTTP 404. |
+| Verification | All eleven images loaded in the rendered GitHub README, including the badges and both SHAP plots. The two thumbnail links resolve to the supplied video URLs. `pip check`, all 70 Python tests, seven Node tests, and the production build passed with Python 3.11.9 and Node 26.15.0. Application files, evaluation, models, data, and SHAP artifacts match `main`. [Rendered README preview](https://github.com/Izzuley/SLECare-Demo/blob/phase-2-portfolio-optimization/README.md) |
+
+#### GitHub About metadata
+
+- **Description** · End-to-end explainable healthcare ML application integrating CatBoost, SHAP, clinical cohort analytics and episode-level similarity using synthetic data.
+- **Topics** · `machine-learning`, `explainable-ai`, `healthcare-ai`, `healthcare-analytics`, `clinical-data-science`, `predictive-modeling`, `catboost`, `shap`, `python`, `react`, `typescript`, `flask`, `synthetic-data`, `lupus-nephritis`.
+- **Website** · [Primary demonstration video](https://youtu.be/We_uLLUEoo8) proposed. The GitHub website field is empty pending owner clearance. The description and all fourteen topics are live and verified.
+
+#### Outstanding owner decisions
+
+- Confirm that both original-prototype videos are suitable for public disclosure and that the primary video can serve as the repository website.
+- Verify the award wording, competition names, and attribution to the original research team. Confirm any preferred collaboration contact and licensing or reuse terms.
+- Approve the final Phase 2 draft before Phase 3.
 
 ### Phase 3 · Final verification
 
 **6. Verify the release candidate using the built frontend against Flask.**
 
-- [ ] Rerun clean installs, `pip check`, Python tests, Node tests, and `npm run build`. Start Flask and run `npm run preview` for a local production-bundle check. Record runtime versions, commands, and exit status. Verify the first GitHub Actions run and inspect the browser console and API responses during the walkthrough. [Vite preview proxy behavior](https://vite.dev/config/preview-options.html#preview-proxy)
-- [ ] Complete the seven-module browser checklist below. Include a desktop-width walkthrough and a narrow-width check of the preserved layout. Verify entry/sign-out and simulated notifications as shell behavior.
-- [ ] Review the final diff, private-path ignore rules, names and provenance of staged assets, README image rendering and links, repo About fields, and the public demo link. Report the outcome for each module and list any outstanding owner decisions.
+- [x] Rerun clean installs, `pip check`, Python tests, Node tests, and `npm run build`. Start Flask and run `npm run preview` for a local production-bundle check. Record runtime versions, commands, and exit status. Verify GitHub Actions and inspect the browser console and API responses.
+- [x] Exercise all seven modules at desktop and narrow widths, including entry, sign-out, and simulated notifications. Record the Twins neighbour-count limitation below.
+- [x] Review the final diff, private-path ignore rules, asset provenance, rendered README, GitHub About fields, and proposed demonstration link. Record the remaining owner decisions.
 
 | Module | Browser acceptance evidence |
 | --- | --- |
@@ -89,3 +111,27 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 | Global Risk Drivers | Switch outcomes and load all nine images with valid captions and synthetic holdout framing. |
 | Research Export | Download the ZIP, inspect the summary and score registry CSVs, check manifest provenance and model hashes, and confirm synthetic labeling. |
 | Patient Twins | Switch the selected episode, outcome lens, and neighbor count. Inspect the constellation, ranked neighbors, match explanations, trajectories, and recorded unknowns. Confirm sibling eligibility with the deterministic regression. |
+
+#### Phase 3 results · 16 December 2026
+
+Verified candidate `c18b369` from draft PR #2. A fresh Git archive and virtual environment on Windows used Python 3.11.9, Node 26.15.0, and npm 11.21.3. The requirements install, `pip check`, `npm ci`, `python -m pytest -q` (70 passed), `node --test tests/manual-prediction.test.mjs` (7 passed), and `npm run build` all exited successfully. The clean build's seven output files matched the served preview by SHA-256. npm reported zero vulnerabilities and an esbuild install-script policy notice. Both candidate CI jobs passed. [GitHub Actions](https://github.com/Izzuley/SLECare-Demo/actions/runs/49676341551)
+
+| Module | Observed evidence |
+| --- | --- |
+| Cohort Overview | Class III changed the remission denominator from 900 to 331 and the matching total to 369. The downloaded CSV contained 369 Class III rows. Switched the progression chart to creatinine. A fictional manual record and a reviewed CSV import increased the count from 1,000 to 1,002. Both displayed **Not assessed**. |
+| Patient Risk Assessment | Queue episode `LN-E0911` showed both score bands and signed local SHAP. Clearing a required delayed-remission field produced a missing-input message. Entering zero generated the selected model's score and explanation. Setting baseline creatinine to 77 in sensitivity analysis produced score deltas of −0.4079 and 0.0000. |
+| High-Risk Patients | The queue opened on High. Filtering by delayed remission showed the expected triggering outcome. Both row actions opened episode `LN-E0911` in their respective modules. |
+| Patient Timeline | Switched from `LN-E0911` to `LN-E0003`. The browser showed biopsy and induction markers, UPCI and creatinine charts, and disclosed unavailable intermediate creatinine. The API supplied nulls at those intermediate checkpoints. |
+| Global Risk Drivers | All four CKD and five delayed-remission images loaded at natural width with captions and synthetic holdout framing. |
+| Research Export | Downloaded the ZIP from the browser and inspected its six entries, including the cohort summary, outcome denominators, and 860-row score registry. The manifest declared synthetic provenance. The workbook and both model SHA-256 values matched the files on disk. |
+| Patient Twins | Switched query episodes through the shared patient selection and changed the lens. Inspected the constellation, ranks, matched variables and UPCI trajectory. The relapse lens for `LN-E0002` reported 3/11 among 12 neighbours, preserving one unknown. The browser fixes the count at 12. The live API returned 3, 12 and 30 for requests of 1, 12 and 100. At 30 neighbours it returned sibling `LN-E0927` and excluded query `LN-E0080`, matching the passing regression. |
+
+The desktop walkthrough ran at 1600 px. All seven views were reachable at 390 px through the narrow navigation, with no page-wide horizontal overflow. Verified demo entry, sign-out and a simulated test receipt. The browser reported no errors or warnings during the walkthrough. Server logs recorded successful API responses for the exercised workflows.
+
+All 11 images loaded in the draft branch's rendered GitHub README. Confirmed the evaluation, publisher PDF and video link targets, and public YouTube metadata for both video IDs. The repository About description and 14 topics match the approved text. Both private-path ignore rules matched, and the branch diff contained only public portfolio documentation and media. [Rendered candidate](https://github.com/Izzuley/SLECare-Demo/blob/c18b369cacb48556c0d9c1e0fdb680d7d37c84c1/README.md)
+
+**Open for final review**
+
+- The Twins browser count control in the checklist is an unmet UI criterion. Count changes passed verification through the API. A browser control would require a feature change.
+- Video disclosure and the proposed repository website await owner clearance. Award wording and attribution remain provisional pending owner confirmation. The publisher PDF is available and the listed DOI returned HTTP 404.
+- The candidate README is visible on the review branch. Draft PR #2 remains open for final review.

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="504" viewBox="0 0 1024 504" role="img" aria-labelledby="title description">
+  <title id="title">SLECare public demo architecture</title>
+  <desc id="description">React requests the Flask API through relative API routes. Flask reads shipped synthetic artifacts and serves analytics, model scoring, native SHAP, episode similarity and exports. Process-local state supports intake and notifications. The offline seeded generator writes the shipped artifacts.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="m0 0 10 5-10 5z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="1024" height="504" rx="18" fill="#f3f7fa"/>
+  <rect x="1" y="1" width="1022" height="502" rx="17" fill="none" stroke="#cbd5e1"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="32" y="43" fill="#113047" font-size="26" font-weight="750">SLECare public demo</text>
+    <text x="32" y="70" fill="#486177" font-size="17">Local runtime and offline artifact generation</text>
+
+    <g fill="#fff" stroke="#b5c9d5" stroke-width="1.5">
+      <rect x="32" y="108" width="258" height="127" rx="12"/>
+      <rect x="381" y="108" width="261" height="127" rx="12"/>
+      <rect x="733" y="108" width="259" height="127" rx="12"/>
+      <rect x="32" y="303" width="258" height="152" rx="12"/>
+      <rect x="381" y="303" width="261" height="152" rx="12"/>
+    </g>
+    <rect x="733" y="303" width="259" height="152" rx="12" fill="#e1f4f1" stroke="#84bcb4" stroke-width="1.5"/>
+
+    <g fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M290 176h86"/>
+      <path d="M642 176h86"/>
+      <path d="M512 235v63"/>
+      <path d="M381 377h-86"/>
+      <path d="M861 303v-63"/>
+    </g>
+    <g text-anchor="middle" fill="#415970" font-size="14" font-weight="600">
+      <text x="335" y="162">/api</text>
+      <text x="687" y="162">reads</text>
+      <text x="335" y="363">uses</text>
+      <text x="902" y="272">writes</text>
+    </g>
+
+    <g fill="#15354a" font-size="20" font-weight="700">
+      <text x="52" y="141">React + TypeScript</text>
+      <text x="401" y="141">Flask API</text>
+      <text x="753" y="141">Synthetic artifacts</text>
+      <text x="52" y="336">Process-local state</text>
+      <text x="401" y="336">Dashboard services</text>
+      <text x="753" y="336">Offline rebuild</text>
+    </g>
+    <g fill="#415970" font-size="16">
+      <text x="52" y="169">Seven dashboard modules</text>
+      <text x="52" y="192">Vite proxy in local development</text>
+      <text x="52" y="215">Browser-local demo session</text>
+      <text x="401" y="169">Request validation and routing</text>
+      <text x="401" y="192">JSON, plot images, ZIP and CSV</text>
+      <text x="401" y="215">Loopback port 5001</text>
+      <text x="753" y="169">Cohort workbook and CSVs</text>
+      <text x="753" y="192">Models and feature lists</text>
+      <text x="753" y="215">Evaluation and holdout plots</text>
+      <text x="52" y="364">Cohort additions</text>
+      <text x="52" y="387">Spreadsheet preview tokens</text>
+      <text x="52" y="410">Simulated alert settings</text>
+      <text x="401" y="364">Episode linkage and analytics</text>
+      <text x="401" y="387">CatBoost and native local SHAP</text>
+      <text x="401" y="410">Twins ranking and PCA view</text>
+      <text x="401" y="433">Research export</text>
+      <text x="753" y="364">Seeded patient simulation</text>
+      <text x="753" y="387">Grouped split and training</text>
+      <text x="753" y="410">Evaluation and global SHAP</text>
+    </g>
+  </g>
+</svg>
