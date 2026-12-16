@@ -1,6 +1,6 @@
 # SLECare Demo optimization implementation plan
 
-- **Status** · Phase 1 merged. Phase 2 portfolio draft is ready for review. Approval of this draft gates Phase 3.
+- **Status** · Phase 1 merged. Phase 3 verification is recorded below for final review in draft PR #2.
 - **Goal** · Make the synthetic dashboard reproducible and present it as a credible freelance and research case study.
 - **Architecture** · Keep React and Flask connected through same-origin `/api/*` routes. Use the shipped CatBoost, cohort, and SHAP artifacts for runtime verification.
 - **Spec and constraints** · [SPEC.md](SPEC.md) and [AGENTS.md](AGENTS.md) apply to every task. Use the existing Python and Node test runners.
@@ -98,9 +98,9 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 
 **6. Verify the release candidate using the built frontend against Flask.**
 
-- [ ] Rerun clean installs, `pip check`, Python tests, Node tests, and `npm run build`. Start Flask and run `npm run preview` for a local production-bundle check. Record runtime versions, commands, and exit status. Verify the first GitHub Actions run and inspect the browser console and API responses during the walkthrough. [Vite preview proxy behavior](https://vite.dev/config/preview-options.html#preview-proxy)
-- [ ] Complete the seven-module browser checklist below. Include a desktop-width walkthrough and a narrow-width check of the preserved layout. Verify entry/sign-out and simulated notifications as shell behavior.
-- [ ] Review the final diff, private-path ignore rules, names and provenance of staged assets, README image rendering and links, repo About fields, and the public demo link. Report the outcome for each module and list any outstanding owner decisions.
+- [x] Rerun clean installs, `pip check`, Python tests, Node tests, and `npm run build`. Start Flask and run `npm run preview` for a local production-bundle check. Record runtime versions, commands, and exit status. Verify GitHub Actions and inspect the browser console and API responses.
+- [x] Exercise all seven modules at desktop and narrow widths, including entry, sign-out, and simulated notifications. Record the Twins neighbour-count limitation below.
+- [x] Review the final diff, private-path ignore rules, asset provenance, rendered README, GitHub About fields, and proposed demonstration link. Record the remaining owner decisions.
 
 | Module | Browser acceptance evidence |
 | --- | --- |
@@ -111,3 +111,27 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 | Global Risk Drivers | Switch outcomes and load all nine images with valid captions and synthetic holdout framing. |
 | Research Export | Download the ZIP, inspect the summary and score registry CSVs, check manifest provenance and model hashes, and confirm synthetic labeling. |
 | Patient Twins | Switch the selected episode, outcome lens, and neighbor count. Inspect the constellation, ranked neighbors, match explanations, trajectories, and recorded unknowns. Confirm sibling eligibility with the deterministic regression. |
+
+#### Phase 3 results · 16 December 2026
+
+Verified candidate `c18b369` from draft PR #2. A fresh Git archive and virtual environment on Windows used Python 3.11.9, Node 26.15.0, and npm 11.21.3. The requirements install, `pip check`, `npm ci`, `python -m pytest -q` (70 passed), `node --test tests/manual-prediction.test.mjs` (7 passed), and `npm run build` all exited successfully. The clean build's seven output files matched the served preview by SHA-256. npm reported zero vulnerabilities and an esbuild install-script policy notice. Both candidate CI jobs passed. [GitHub Actions](https://github.com/Izzuley/SLECare-Demo/actions/runs/49676341551)
+
+| Module | Observed evidence |
+| --- | --- |
+| Cohort Overview | Class III changed the remission denominator from 900 to 331 and the matching total to 369. The downloaded CSV contained 369 Class III rows. Switched the progression chart to creatinine. A fictional manual record and a reviewed CSV import increased the count from 1,000 to 1,002. Both displayed **Not assessed**. |
+| Patient Risk Assessment | Queue episode `LN-E0911` showed both score bands and signed local SHAP. Clearing a required delayed-remission field produced a missing-input message. Entering zero generated the selected model's score and explanation. Setting baseline creatinine to 77 in sensitivity analysis produced score deltas of −0.4079 and 0.0000. |
+| High-Risk Patients | The queue opened on High. Filtering by delayed remission showed the expected triggering outcome. Both row actions opened episode `LN-E0911` in their respective modules. |
+| Patient Timeline | Switched from `LN-E0911` to `LN-E0003`. The browser showed biopsy and induction markers, UPCI and creatinine charts, and disclosed unavailable intermediate creatinine. The API supplied nulls at those intermediate checkpoints. |
+| Global Risk Drivers | All four CKD and five delayed-remission images loaded at natural width with captions and synthetic holdout framing. |
+| Research Export | Downloaded the ZIP from the browser and inspected its six entries, including the cohort summary, outcome denominators, and 860-row score registry. The manifest declared synthetic provenance. The workbook and both model SHA-256 values matched the files on disk. |
+| Patient Twins | Switched query episodes through the shared patient selection and changed the lens. Inspected the constellation, ranks, matched variables and UPCI trajectory. The relapse lens for `LN-E0002` reported 3/11 among 12 neighbours, preserving one unknown. The browser fixes the count at 12. The live API returned 3, 12 and 30 for requests of 1, 12 and 100. At 30 neighbours it returned sibling `LN-E0927` and excluded query `LN-E0080`, matching the passing regression. |
+
+The desktop walkthrough ran at 1600 px. All seven views were reachable at 390 px through the narrow navigation, with no page-wide horizontal overflow. Verified demo entry, sign-out and a simulated test receipt. The browser reported no errors or warnings during the walkthrough. Server logs recorded successful API responses for the exercised workflows.
+
+All 11 images loaded in the draft branch's rendered GitHub README. Confirmed the evaluation, publisher PDF and video link targets, and public YouTube metadata for both video IDs. The repository About description and 14 topics match the approved text. Both private-path ignore rules matched, and the branch diff contained only public portfolio documentation and media. [Rendered candidate](https://github.com/Izzuley/SLECare-Demo/blob/c18b369cacb48556c0d9c1e0fdb680d7d37c84c1/README.md)
+
+**Open for final review**
+
+- The Twins browser count control in the checklist is an unmet UI criterion. Count changes passed verification through the API. A browser control would require a feature change.
+- Video disclosure and the proposed repository website await owner clearance. Award wording and attribution remain provisional pending owner confirmation. The publisher PDF is available and the listed DOI returned HTTP 404.
+- The candidate README is visible on the review branch. Draft PR #2 remains open for final review.
