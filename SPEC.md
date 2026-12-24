@@ -1,6 +1,6 @@
 # SLECare Demo optimization specification
 
-- **Status** · Phase 1 merged. Phase 2 portfolio changes are in draft review. Phase 3 requires approval.
+- **Status** · Phase 3 verification complete. The owner accepted the fixed browser count for this release.
 - **Implementation plan** · [PLANS.md](PLANS.md)
 - **Baseline and provenance** · [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md)
 
@@ -14,7 +14,7 @@ Make the public synthetic dashboard easy to run, inspect, and share with prospec
 2. JSON API routes reject malformed or structurally invalid requests with actionable JSON 4xx responses. Manual model input accepts numeric zero and supported finite numeric representations, validates shipped categorical codes before coercion, and requires only the selected model's features for target-specific predictions. Input validation respects canonical sample lookup, supported aliases, the existing Twins empty-request default, intake row errors and atomicity, and the 2 MB/500-row import limit. Notification JSON flags retain true/false semantics.
 3. Remove dead legacy driver and prediction implementations after verifying all callers. Extract Patient Risk Assessment and its live sensitivity explorer from `App.tsx` as one focused feature boundary. Preserve route names, response compatibility, component behavior, score and driver parity, and the current visual design. Revisit backend extraction only if validation and dead-code removal leave a clear benefit.
 4. User-facing text and documentation call outputs uncalibrated synthetic model scores. Distinguish positive/negative raw-score SHAP contributions, simulated score changes, and operational review priority. Explain that the 0.50 evaluation cutoff is distinct from the dashboard's 0.30/0.70 score bands. Correct LLM, RFE, and confidence implications where they misrepresent the public implementation. Explain the delayed-remission target orientation and its baseline CKD input. Existing response and artifact names may remain for compatibility with their meaning documented.
-5. Twins remains an episode-based search over the current dual-linked candidate set. Rank on full standardized clinical inputs and use PCA for visualization. Exclude the selected episode only. A different episode from the same fictional patient remains eligible under the same ranking rules as every other candidate. Preserve recorded unknowns, candidate trajectories, outcome lenses, and the 12-default, 3–30-clamped count behavior. Cover same-patient eligibility explicitly with a regression.
+5. Twins remains an episode-based search over the current dual-linked candidate set. Rank on full standardized clinical inputs and use PCA for visualization. Exclude the selected episode only. A different episode from the same fictional patient remains eligible under the same ranking rules as every other candidate. Preserve recorded unknowns, candidate trajectories, and outcome lenses. The browser requests a fixed 12 neighbours for this release. The API defaults to 12 and clamps requested counts to 3–30. Cover same-patient eligibility explicitly with a regression.
 
 ## Portfolio requirements
 

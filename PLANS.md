@@ -1,6 +1,6 @@
 # SLECare Demo optimization implementation plan
 
-- **Status** · Phase 1 merged. Phase 3 verification is recorded below for final review in draft PR #2.
+- **Status** · Phase 3 verification complete. The owner accepted the fixed browser count for this release and approved merging PR #2.
 - **Goal** · Make the synthetic dashboard reproducible and present it as a credible freelance and research case study.
 - **Architecture** · Keep React and Flask connected through same-origin `/api/*` routes. Use the shipped CatBoost, cohort, and SHAP artifacts for runtime verification.
 - **Spec and constraints** · [SPEC.md](SPEC.md) and [AGENTS.md](AGENTS.md) apply to every task. Use the existing Python and Node test runners.
@@ -92,14 +92,13 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 
 - Confirm that both original-prototype videos are suitable for public disclosure and that the primary video can serve as the repository website.
 - Verify the award wording, competition names, and attribution to the original research team. Confirm any preferred collaboration contact and licensing or reuse terms.
-- Approve the final Phase 2 draft before Phase 3.
 
 ### Phase 3 · Final verification
 
 **6. Verify the release candidate using the built frontend against Flask.**
 
 - [x] Rerun clean installs, `pip check`, Python tests, Node tests, and `npm run build`. Start Flask and run `npm run preview` for a local production-bundle check. Record runtime versions, commands, and exit status. Verify GitHub Actions and inspect the browser console and API responses.
-- [x] Exercise all seven modules at desktop and narrow widths, including entry, sign-out, and simulated notifications. Record the Twins neighbour-count limitation below.
+- [x] Exercise all seven modules at desktop and narrow widths, including entry, sign-out, and simulated notifications. Verify the accepted Twins browser count and the API bounds.
 - [x] Review the final diff, private-path ignore rules, asset provenance, rendered README, GitHub About fields, and proposed demonstration link. Record the remaining owner decisions.
 
 | Module | Browser acceptance evidence |
@@ -110,7 +109,7 @@ With Python 3.11.9 and runtime requirements plus pytest, `pip check` passed and 
 | Patient Timeline | Switch episodes and inspect UPCI, creatinine, timing markers, and missing recorded values without inventing follow-up. |
 | Global Risk Drivers | Switch outcomes and load all nine images with valid captions and synthetic holdout framing. |
 | Research Export | Download the ZIP, inspect the summary and score registry CSVs, check manifest provenance and model hashes, and confirm synthetic labeling. |
-| Patient Twins | Switch the selected episode, outcome lens, and neighbor count. Inspect the constellation, ranked neighbors, match explanations, trajectories, and recorded unknowns. Confirm sibling eligibility with the deterministic regression. |
+| Patient Twins | Switch the selected episode and outcome lens with the browser fixed at 12 neighbours. Inspect the constellation, ranked neighbours, match explanations, trajectories, and recorded unknowns. Verify count variation through the API and confirm sibling eligibility with the deterministic regression. |
 
 #### Phase 3 results · 16 December 2026
 
@@ -132,6 +131,4 @@ All 11 images loaded in the draft branch's rendered GitHub README. Confirmed the
 
 **Open for final review**
 
-- The Twins browser count control in the checklist is an unmet UI criterion. Count changes passed verification through the API. A browser control would require a feature change.
 - Video disclosure and the proposed repository website await owner clearance. Award wording and attribution remain provisional pending owner confirmation. The publisher PDF is available and the listed DOI returned HTTP 404.
-- The candidate README is visible on the review branch. Draft PR #2 remains open for final review.

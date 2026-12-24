@@ -6,7 +6,7 @@ The public SLECare Demo is a portfolio and research-collaboration case study for
 
 - [AGENTS.md](AGENTS.md) sets the public checkout's operating rules.
 - [SPEC.md](SPEC.md) describes the optimization requirements and preserved behavior.
-- [PLANS.md](PLANS.md) records the audit, acceptance evidence, and implementation order. Review the Phase 2 draft before starting Phase 3.
+- [PLANS.md](PLANS.md) records the audit, implementation order, and final release acceptance evidence.
 
 The audit used the public checkout at `01d20cf` and consulted the archived synthetic candidate and rollback SDD documents and their intake and Twins designs. The current public code and [AGENTS.md](AGENTS.md) govern where older documents describe clinical records, fallback explainers, or deployment experiments. The workflow uses the historical `SPEC.md` and `PLANS.md` convention with public-only content.
 
@@ -18,7 +18,7 @@ Phase 1 verifies Python 3.11 and Node.js 26, installs scikit-learn for Twins at 
 - The workbook contains 1,000 generated episodes for 900 fictional patients. Model CSVs link to the workbook by source episode ID. The score queue, timeline selector, and Twins use the 860 episodes linked to both model-ready CSVs. Cohort Overview includes all released workbook episodes and process-local additions.
 - Two shipped CatBoost models score simulated 24-month CKD and 12-month delayed complete remission. Patient Risk Assessment uses native local SHAP and deterministic text generated from the model output. Global Risk Drivers serves nine native CatBoost SHAP images computed on the synthetic holdout.
 - The [seeded generator](scripts/rebuild_synthetic_demo.py) makes the fixtures, trained artifacts, evaluation, and images. The [evaluation report](model/synthetic_evaluation.json) records the patient-disjoint holdout, ordered features, and metrics. The demo evaluation cutoff is 0.50. The dashboard uses 0.30 and 0.70 as operational band boundaries.
-- Twins ranks episodes by Euclidean distance over median-imputed standardized clinical variables. Two-dimensional PCA supplies chart coordinates. The displayed similarity is a cohort-relative distance score. The module uses recorded fictional outcomes and preserves missing outcomes.
+- Twins ranks episodes by Euclidean distance over median-imputed standardized clinical variables. Two-dimensional PCA supplies chart coordinates. The displayed similarity is a cohort-relative distance score. The browser requests 12 matches. The API defaults to 12 and clamps requested counts to 3–30. The module uses recorded fictional outcomes and preserves missing outcomes.
 - The entry screen is a browser-local presentation session. Cohort additions, import previews, and notification settings live in backend process memory. Alerts and email test receipts are simulated. Captures and examples of the public demo use fictional records and example addresses.
 
 ## Portfolio references

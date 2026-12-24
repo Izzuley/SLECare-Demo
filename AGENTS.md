@@ -6,4 +6,4 @@ Keep the seven dashboard modules documented in the README. The Flask API serves 
 
 Describe results as prototype scores and model associations. Keep clinical diagnosis and treatment recommendations outside the dashboard. Verify changes with the Python tests, frontend tests, and production build.
 
-Use [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for the public baseline, [SPEC.md](SPEC.md) for requirements, and [PLANS.md](PLANS.md) for the audit, acceptance criteria, and execution order. Phase 1 is merged. Phase 2 is in draft review. Phase 3 requires approval of Phase 2.
+Use [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for the public baseline, [SPEC.md](SPEC.md) for requirements, and [PLANS.md](PLANS.md) for the audit and release acceptance evidence.
