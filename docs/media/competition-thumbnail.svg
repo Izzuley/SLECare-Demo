@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="220" viewBox="0 0 560 220" role="img" aria-labelledby="title">
+  <title id="title">Play the full SLECare original research competition presentation</title>
+  <rect width="560" height="220" rx="16" fill="#172541"/>
+  <rect x="1" y="1" width="558" height="218" rx="15" fill="none" stroke="#374d76"/>
+  <g fill="none" stroke="#8babe0" stroke-opacity=".38">
+    <rect x="409" y="66" width="115" height="80" rx="5" stroke-width="2"/>
+    <path d="M403 66h127m-63 80v33m-22 0h44M423 84h28m-28 13h26m-26 13h16"/>
+  </g>
+  <text x="30" y="45" fill="#bfd5ff" font-family="system-ui, sans-serif" font-size="15" font-weight="700">SLECare</text>
+  <text x="30" y="99" fill="#f8fafc" font-family="system-ui, sans-serif" font-size="29" font-weight="700">Competition presentation</text>
+  <text x="30" y="130" fill="#cbd5e1" font-family="system-ui, sans-serif" font-size="17">Original research prototype</text>
+  <text x="30" y="184" fill="#bfd5ff" font-family="system-ui, sans-serif" font-size="15" font-weight="600">Watch on YouTube</text>
+  <circle cx="467" cy="107" r="28" fill="#bfd5ff"/>
+  <path d="M461 95v24l17-12z" fill="#203659"/>
+</svg>
